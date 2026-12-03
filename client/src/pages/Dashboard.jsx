@@ -278,9 +278,6 @@ const Dashboard = () => {
                     </p>
                   </div>
                 </div>
-                <div className="badge bg-light text-success border px-2.5 py-1 small fw-semibold">
-                  Last 7 Days
-                </div>
               </div>
 
               <div style={{ width: '100%', height: 260 }}>

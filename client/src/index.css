@@ -1680,21 +1680,21 @@ a {
     position: absolute;
     right: 0;
     top: 0;
-    bottom: auto;
-    width: 46%;
-    height: 78%;
-    opacity: 0.34 !important;
+    bottom: 0;
+    width: 52%;
+    height: 100%;
+    opacity: 0.88 !important;
     z-index: 1;
   }
 
   [data-theme="dark"] .hero-graphic-wrap {
-    opacity: 0.44 !important;
+    opacity: 0.92 !important;
   }
 
   .hero-exercise-photo {
-    object-position: 62% 18%;
-    -webkit-mask-image: radial-gradient(ellipse at top right, black 30%, transparent 78%);
-    mask-image: radial-gradient(ellipse at top right, black 30%, transparent 78%);
+    object-position: center 20%;
+    -webkit-mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.35) 22%, rgba(0, 0, 0, 0.95) 60%, black 100%);
+    mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.35) 22%, rgba(0, 0, 0, 0.95) 60%, black 100%);
   }
 
   .hero-content {
@@ -1703,11 +1703,13 @@ a {
 
   .hero-title {
     font-size: 1.15rem !important;
+    max-width: 62%;
   }
 
   .hero-subtitle {
     font-size: 0.8rem !important;
     margin-bottom: 0.75rem !important;
+    max-width: 62%;
   }
 
   .btn-hero-primary,
