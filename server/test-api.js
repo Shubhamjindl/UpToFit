@@ -299,6 +299,8 @@ async function runTests() {
   assert(
     analyticsRes.status === 200 &&
       analyticsData.data?.typeDistribution?.length >= 2 &&
+      Array.isArray(analyticsData.data?.typeDistribution?.[0]?.exercises) &&
+      analyticsData.data?.typeDistribution?.find((d) => d.name === 'Strength')?.exercises?.[0]?.count >= 1 &&
       analyticsData.data?.frequencyByPeriod?.activePeriod?.length === 4 &&
       analyticsData.data?.frequencyByPeriod?.last4Weeks?.length === 4 &&
       analyticsData.data?.frequencyByPeriod?.last4Months?.length === 4,

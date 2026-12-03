@@ -356,8 +356,8 @@ const Dashboard = () => {
                 </div>
               </div>
 
-              {/* Vertical Single-Column Focus Bars */}
-              <div className={`d-flex flex-column ${muscleFocusStats.focusList.length >= 7 ? 'gap-2' : 'gap-2.5'} pt-1`}>
+              {/* Uniform Fixed-Spacing Vertical Focus Bars */}
+              <div className="d-flex flex-column gap-3 pt-1">
                 {muscleFocusStats.focusList.map((m) => (
                   <div key={m.name} className="d-flex align-items-center justify-content-between gap-2.5">
                     <span
@@ -438,13 +438,14 @@ const Dashboard = () => {
           </div>
 
           {recentWorkoutsList.length > 0 ? (
-            <div className="d-flex flex-column gap-3">
+            <div className="row g-3">
               {recentWorkoutsList.map((workout) => (
-                <RecentWorkoutCard
-                  key={workout._id}
-                  workout={workout}
-                  onClick={(w) => setActiveModalWorkout(w)}
-                />
+                <div key={workout._id} className="col-12 col-md-6">
+                  <RecentWorkoutCard
+                    workout={workout}
+                    onClick={(w) => setActiveModalWorkout(w)}
+                  />
+                </div>
               ))}
             </div>
           ) : (
@@ -503,21 +504,9 @@ const Dashboard = () => {
 
                 {stats?.streak && (
                   <span
-                    className="badge rounded-pill fw-bold d-inline-flex align-items-center gap-1.5 flex-shrink-0"
-                    style={{
-                      fontSize: '0.76rem',
-                      padding: '0.36rem 0.72rem',
-                      backgroundColor: stats.streak.isActive
-                        ? 'rgba(16, 185, 129, 0.22)'
-                        : 'rgba(245, 158, 11, 0.16)',
-                      color: stats.streak.isActive ? '#10b981' : '#fbbf24',
-                      border: `1px solid ${
-                        stats.streak.isActive ? 'rgba(16, 185, 129, 0.55)' : 'rgba(245, 158, 11, 0.45)'
-                      }`,
-                      boxShadow: stats.streak.isActive
-                        ? '0 0 12px rgba(16, 185, 129, 0.24)'
-                        : '0 0 10px rgba(245, 158, 11, 0.15)',
-                    }}
+                    className={`streak-header-pill ${
+                      stats.streak.isActive ? 'streak-header-pill-active' : 'streak-header-pill-idle'
+                    }`}
                     title={`Current Streak: ${stats.streak.currentStreak} days · Best: ${stats.streak.bestStreak} days`}
                   >
                     <FlameIcon size={13} />

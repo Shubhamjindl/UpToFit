@@ -144,6 +144,7 @@ const getAnalytics = async (req, res) => {
     };
 
     const typeCountMap = {};
+    const typeExercisesMap = {};
     let totalWorkoutsCount = workouts.length;
     let totalDurationSum = 0;
     let totalVolumeSum = 0;
@@ -157,11 +158,15 @@ const getAnalytics = async (req, res) => {
       totalDurationSum += w.duration || 0;
       const normalizedCat = normalizeCategory(w.type);
       typeCountMap[normalizedCat] = (typeCountMap[normalizedCat] || 0) + 1;
+      if (!typeExercisesMap[normalizedCat]) {
+        typeExercisesMap[normalizedCat] = {};
+      }
 
       if (Array.isArray(w.exercises)) {
         w.exercises.forEach((ex) => {
           if (ex.name && ex.name.trim()) {
             const cleanName = ex.name.trim();
+            typeExercisesMap[normalizedCat][cleanName] = (typeExercisesMap[normalizedCat][cleanName] || 0) + 1;
             exerciseSet.add(cleanName);
             exerciseFrequency[cleanName] = (exerciseFrequency[cleanName] || 0) + 1;
 
@@ -185,6 +190,9 @@ const getAnalytics = async (req, res) => {
       name: type,
       value: typeCountMap[type],
       percentage: Math.round((typeCountMap[type] / totalWorkoutsCount) * 100),
+      exercises: Object.entries(typeExercisesMap[type] || {})
+        .map(([name, count]) => ({ name, count }))
+        .sort((a, b) => (b.count !== a.count ? b.count - a.count : a.name.localeCompare(b.name))),
     }));
 
     // Favorite workout type

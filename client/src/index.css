@@ -1485,38 +1485,41 @@ a {
   color: var(--text-primary);
 }
 
-/* Segmented Pill Selector for Analytics Workout Frequency */
-.freq-pill-group {
+/* Fitness Snapshot Header Streak Pill (Theme-Aware, Clear & Subtle) */
+.streak-header-pill {
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 0.32rem 0.68rem;
+  border-radius: 9999px;
   display: inline-flex;
   align-items: center;
-  padding: 3px;
-  border-radius: 9999px;
-  background-color: var(--bg-section);
-  border: 1px solid var(--border-color);
-  gap: 2px;
-}
-
-.freq-pill-btn {
-  border: none;
-  background: transparent;
-  color: var(--text-muted);
-  font-size: 0.72rem;
-  font-weight: 600;
-  padding: 0.25rem 0.65rem;
-  border-radius: 9999px;
-  cursor: pointer;
+  gap: 0.35rem;
+  flex-shrink: 0;
   white-space: nowrap;
-  transition: all 0.16s ease;
 }
 
-.freq-pill-btn:hover {
-  color: var(--text-primary);
+.streak-header-pill-active {
+  background-color: rgba(16, 185, 129, 0.12);
+  color: #047857;
+  border: 1px solid rgba(16, 185, 129, 0.35);
 }
 
-.freq-pill-btn.active {
-  background-color: var(--primary-green);
-  color: #ffffff;
-  box-shadow: 0 2px 6px rgba(16, 185, 129, 0.25);
+.streak-header-pill-idle {
+  background-color: #fef3c7;
+  color: #92400e;
+  border: 1px solid rgba(217, 119, 6, 0.32);
+}
+
+[data-theme="dark"] .streak-header-pill-active {
+  background-color: rgba(16, 185, 129, 0.16);
+  color: #34d399;
+  border-color: rgba(16, 185, 129, 0.4);
+}
+
+[data-theme="dark"] .streak-header-pill-idle {
+  background-color: rgba(245, 158, 11, 0.14);
+  color: #fbbf24;
+  border-color: rgba(245, 158, 11, 0.35);
 }
 
 /* Smart Search Exercise Dropdown & Posture Preview */

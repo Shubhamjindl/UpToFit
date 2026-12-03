@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ResponsiveContainer,
   BarChart,
@@ -61,6 +62,8 @@ const Analytics = () => {
   const [data, setData] = useState(null);
   const [selectedExercise, setSelectedExercise] = useState('');
   const [freqTab, setFreqTab] = useState('active'); // 'active' | '4weeks' | '4months'
+  const [hoveredPieIndex, setHoveredPieIndex] = useState(null);
+  const [pieCursor, setPieCursor] = useState({ x: 0, y: 0 });
   const [exerciseProgress, setExerciseProgress] = useState([]);
   const [exDropdownOpen, setExDropdownOpen] = useState(false);
   const exDropdownRef = useRef(null);
@@ -284,19 +287,17 @@ const Analytics = () => {
                   </div>
                 </div>
 
-                {/* Pill Selector */}
-                <div className="freq-pill-group flex-shrink-0" role="tablist" aria-label="Workout frequency timeframe">
-                  {Object.entries(FREQ_TABS).map(([key, cfg]) => (
-                    <button
-                      key={key}
-                      type="button"
-                      onClick={() => setFreqTab(key)}
-                      className={`freq-pill-btn ${freqTab === key ? 'active' : ''}`}
-                    >
-                      {cfg.label}
-                    </button>
-                  ))}
-                </div>
+                {/* Dropdown Selector */}
+                <select
+                  value={freqTab}
+                  onChange={(e) => setFreqTab(e.target.value)}
+                  className="overview-timeframe-select flex-shrink-0"
+                  aria-label="Workout frequency timeframe filter"
+                >
+                  <option value="active">Last Active Period</option>
+                  <option value="4weeks">Last 4 Weeks</option>
+                  <option value="4months">Last 4 Months</option>
+                </select>
               </div>
 
               <div style={{ width: '100%', height: 240 }}>
@@ -655,28 +656,99 @@ const Analytics = () => {
                 </div>
               </div>
 
-              <div style={{ width: '100%', height: 210 }}>
+              <div
+                style={{ width: '100%', height: 210, position: 'relative' }}
+                onMouseMove={(e) => setPieCursor({ x: e.clientX, y: e.clientY })}
+                onMouseLeave={() => setHoveredPieIndex(null)}
+              >
                 {typeDistribution.length > 0 ? (
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                      <Pie
-                        data={typeDistribution}
-                        dataKey="value"
-                        nameKey="name"
-                        innerRadius={55}
-                        outerRadius={80}
-                        paddingAngle={3}
-                      >
-                        {typeDistribution.map((entry, idx) => (
-                          <Cell
-                            key={`cell-${idx}`}
-                            fill={TYPE_COLORS[entry.name] || DEFAULT_COLORS[idx % DEFAULT_COLORS.length]}
-                          />
-                        ))}
-                      </Pie>
-                      <Tooltip formatter={(val, name, entry) => [`${val} workouts (${entry.payload.percentage || 0}%)`, name]} />
-                    </PieChart>
-                  </ResponsiveContainer>
+                  <>
+                    <ResponsiveContainer width="100%" height="100%">
+                      <PieChart>
+                        <Pie
+                          data={typeDistribution}
+                          dataKey="value"
+                          nameKey="name"
+                          innerRadius={55}
+                          outerRadius={80}
+                          paddingAngle={3}
+                          onMouseEnter={(_, idx) => setHoveredPieIndex(idx)}
+                          onMouseLeave={() => setHoveredPieIndex(null)}
+                        >
+                          {typeDistribution.map((entry, idx) => (
+                            <Cell
+                              key={`cell-${idx}`}
+                              fill={TYPE_COLORS[entry.name] || DEFAULT_COLORS[idx % DEFAULT_COLORS.length]}
+                              style={{ cursor: 'pointer', outline: 'none' }}
+                            />
+                          ))}
+                        </Pie>
+                      </PieChart>
+                    </ResponsiveContainer>
+
+                    {hoveredPieIndex !== null && typeDistribution[hoveredPieIndex] && createPortal((() => {
+                      const slice = typeDistribution[hoveredPieIndex];
+                      const sliceColor = TYPE_COLORS[slice.name] || DEFAULT_COLORS[hoveredPieIndex % DEFAULT_COLORS.length];
+                      const placeAbove = pieCursor.y > 180;
+                      const safeLeft =
+                        typeof window !== 'undefined'
+                          ? Math.min(pieCursor.x + 14, window.innerWidth - 260)
+                          : pieCursor.x + 14;
+                      return (
+                        <div
+                          className="card-fittrack p-2.5 shadow-lg rounded-3 small"
+                          style={{
+                            position: 'fixed',
+                            left: Math.max(10, safeLeft),
+                            top: placeAbove ? pieCursor.y - 14 : pieCursor.y + 18,
+                            transform: placeAbove ? 'translateY(-100%)' : 'none',
+                            zIndex: 99999,
+                            pointerEvents: 'none',
+                            minWidth: 195,
+                            maxWidth: 250,
+                          }}
+                        >
+                          <div className="d-flex align-items-center justify-content-between gap-2 mb-1">
+                            <span className="d-inline-flex align-items-center gap-1.5 fw-bold text-primary-custom">
+                              <span
+                                className="rounded-circle d-inline-block flex-shrink-0"
+                                style={{ width: 8, height: 8, backgroundColor: sliceColor }}
+                              />
+                              <span>{slice.name}</span>
+                            </span>
+                            <span className="fw-semibold text-nowrap" style={{ color: sliceColor, fontSize: '0.78rem' }}>
+                              {slice.value} {slice.value === 1 ? 'workout' : 'workouts'} ({slice.percentage || 0}%)
+                            </span>
+                          </div>
+                          <div className="pt-1.5 mt-1" style={{ borderTop: '1px solid var(--border-color)' }}>
+                            {slice.exercises && slice.exercises.length > 0 ? (
+                              <ul className="list-unstyled mb-0 d-flex flex-column gap-1" style={{ fontSize: '0.76rem' }}>
+                                {slice.exercises.slice(0, 6).map((exItem) => {
+                                  const exName = typeof exItem === 'string' ? exItem : exItem.name;
+                                  const exCount = typeof exItem === 'string' ? null : exItem.count;
+                                  return (
+                                    <li key={exName} className="d-flex align-items-center justify-content-between gap-3">
+                                      <span className="text-primary-custom text-truncate">• {exName}</span>
+                                      {exCount !== null && (
+                                        <span className="text-muted fw-semibold flex-shrink-0">{exCount}×</span>
+                                      )}
+                                    </li>
+                                  );
+                                })}
+                                {slice.exercises.length > 6 && (
+                                  <li className="text-muted">+{slice.exercises.length - 6} more</li>
+                                )}
+                              </ul>
+                            ) : (
+                              <div className="text-muted" style={{ fontSize: '0.74rem' }}>
+                                No specific exercises logged
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })(), document.body)}
+                  </>
                 ) : (
                   <div className="h-100 d-flex flex-column align-items-center justify-content-center text-center p-3">
                     <div className="p-3 rounded-circle bg-secondary-subtle text-muted mb-2">
