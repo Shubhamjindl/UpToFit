@@ -13,6 +13,8 @@ const Profile = () => {
   const { user, updateProfile, changePassword, isDemo: authDemo } = useAuth();
   const isDemo = authDemo || user?.email?.toLowerCase() === 'alex.fit@example.com' || Boolean(user?.isDemo);
 
+  const [mobileTab, setMobileTab] = useState('info'); // 'info' | 'security'
+
   // Name Update form
   const [name, setName] = useState(user?.name || '');
   const [savingName, setSavingName] = useState(false);
@@ -110,30 +112,30 @@ const Profile = () => {
   const userInitial = user?.name ? user.name.charAt(0).toUpperCase() : 'A';
 
   return (
-    <div className="container py-4 animate-fade-in max-w-4xl">
+    <div className="container py-3 py-md-4 animate-fade-in max-w-4xl">
       {/* Page Title */}
-      <div className="mb-4 pb-1">
+      <div className="mb-3 mb-md-4 pb-1">
         <h1 className="fw-semibold text-primary-custom mb-1 h3">Athlete Profile</h1>
-        <p className="text-muted mb-0 small">
+        <p className="text-muted mb-0 small d-none d-md-block">
           Manage your account details and security settings
         </p>
       </div>
 
       {/* User Header Profile Card with Mountain Summit Graphic */}
-      <div className="profile-hero-card p-4 mb-4">
-        <div className="profile-hero-content d-flex flex-column flex-sm-row align-items-center" style={{ gap: '1.5rem' }}>
-          <div className="profile-avatar-circle shadow-sm flex-shrink-0 me-sm-2 mb-3 mb-sm-0">
+      <div className="profile-hero-card p-3 p-md-4 mb-3 mb-md-4">
+        <div className="profile-hero-content d-flex flex-row align-items-center" style={{ gap: '1rem' }}>
+          <div className="profile-avatar-circle shadow-sm flex-shrink-0 me-sm-2 mb-0">
             {userInitial}
           </div>
 
           <div className="text-center text-sm-start flex-grow-1">
             <h2 className="fw-semibold text-primary-custom mb-1 h4" style={{ fontWeight: 600 }}>{user?.name || 'Alex Morgan'}</h2>
-            <div className="d-flex flex-wrap justify-content-center justify-content-sm-start align-items-center text-muted small" style={{ gap: '0.85rem' }}>
+            <div className="d-flex flex-wrap justify-content-center justify-content-sm-start align-items-center text-muted small gap-2 gap-sm-3">
               <span className="d-inline-flex align-items-center" style={{ gap: '0.45rem' }}>
                 <MailIcon size={14} className="text-muted flex-shrink-0" />
                 <span>{user?.email || 'alex.fit@example.com'}</span>
               </span>
-              <span className="text-muted opacity-50">•</span>
+              <span className="text-muted opacity-50 d-none d-sm-inline">•</span>
               <span className="d-inline-flex align-items-center" style={{ gap: '0.45rem' }}>
                 <CalendarIcon size={14} className="text-muted flex-shrink-0" />
                 <span>Member since {memberSince}</span>
@@ -163,11 +165,35 @@ const Profile = () => {
         </div>
       )}
 
+      {/* Mobile Section Chip Switcher (hidden on md+) */}
+      <div className="d-flex d-md-none mobile-chip-tabs mb-3" role="tablist" aria-label="Profile sections">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mobileTab === 'info'}
+          className={`mobile-chip-btn flex-fill justify-content-center ${mobileTab === 'info' ? 'active' : ''}`}
+          onClick={() => setMobileTab('info')}
+        >
+          <UserIcon size={14} />
+          <span>Account Info</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mobileTab === 'security'}
+          className={`mobile-chip-btn flex-fill justify-content-center ${mobileTab === 'security' ? 'active' : ''}`}
+          onClick={() => setMobileTab('security')}
+        >
+          <LockIcon size={14} />
+          <span>Security</span>
+        </button>
+      </div>
+
       {/* Profile Sections: Update Information & Security */}
-      <div className="row g-4">
+      <div className="row g-3 g-md-4">
         {/* Update Information */}
-        <div className="col-12 col-md-6">
-          <div className="card card-fittrack p-4 h-100">
+        <div className={`col-12 col-md-6 ${mobileTab === 'info' ? '' : 'd-none d-md-block'}`}>
+          <div className="card card-fittrack p-3 p-md-4 h-100">
             <div className="d-flex align-items-center mb-3" style={{ gap: '0.65rem' }}>
               <div className="section-icon-badge flex-shrink-0">
                 <UserIcon size={18} />
@@ -259,8 +285,8 @@ const Profile = () => {
         </div>
 
         {/* Security & Password */}
-        <div className="col-12 col-md-6">
-          <div className="card card-fittrack p-4 h-100">
+        <div className={`col-12 col-md-6 ${mobileTab === 'security' ? '' : 'd-none d-md-block'}`}>
+          <div className="card card-fittrack p-3 p-md-4 h-100">
             <div className="d-flex align-items-center mb-3" style={{ gap: '0.65rem' }}>
               <div className="section-icon-badge flex-shrink-0">
                 <LockIcon size={18} />

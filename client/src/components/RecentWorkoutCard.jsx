@@ -109,7 +109,7 @@ const RecentWorkoutCard = ({ workout, onClick }) => {
     >
       {/* Top Row: Icon + Name, and Date */}
       <div className="d-flex justify-content-between align-items-start gap-2 mb-3">
-        <div className="d-flex align-items-center gap-2.5 min-w-0">
+        <div className="d-flex align-items-center gap-2 flex-grow-1 min-w-0">
           <div
             className="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
             style={{
@@ -125,7 +125,7 @@ const RecentWorkoutCard = ({ workout, onClick }) => {
             {workout.name}
           </div>
         </div>
-        <div className="d-flex align-items-center gap-1 text-muted text-nowrap" style={{ fontSize: '0.78rem' }}>
+        <div className="d-flex align-items-center gap-1 text-muted text-nowrap flex-shrink-0" style={{ fontSize: '0.75rem' }}>
           <CalendarIcon size={13} />
           <span>{formatDate(workout.date)}</span>
         </div>

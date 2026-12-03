@@ -141,18 +141,18 @@ const Workouts = () => {
   };
 
   return (
-    <div className="container py-4 animate-fade-in">
+    <div className="container py-3 py-md-4 animate-fade-in">
       {/* Title Header */}
-      <div className="mb-4">
+      <div className="mb-3 mb-md-4">
         <h1 className="fw-bold text-primary-custom mb-1 h3">Workout History</h1>
-        <p className="text-muted mb-0 small">
+        <p className="text-muted mb-0 small d-none d-md-block">
           Browse, search, and review all your logged workout sessions
         </p>
       </div>
 
       {/* Top 4 Stat Cards */}
-      <div className="row g-4 mb-4">
-        <div className="col-12 col-sm-6 col-lg-3">
+      <div className="row g-2 g-md-4 mb-3 mb-md-4">
+        <div className="col-6 col-lg-3">
           <StatCard
             title="Total Workouts"
             value={totalWorkouts}
@@ -162,9 +162,9 @@ const Workouts = () => {
           />
         </div>
 
-        <div className="col-12 col-sm-6 col-lg-3">
+        <div className="col-6 col-lg-3">
           <StatCard
-            title="Total Workout Time"
+            title="Workout Time"
             value={totalHours}
             unit="h"
             subtitle={`${totalDuration} total active minutes`}
@@ -173,7 +173,7 @@ const Workouts = () => {
           />
         </div>
 
-        <div className="col-12 col-sm-6 col-lg-3">
+        <div className="col-6 col-lg-3">
           <StatCard
             title="Total Exercises"
             value={totalExercises}
@@ -183,7 +183,7 @@ const Workouts = () => {
           />
         </div>
 
-        <div className="col-12 col-sm-6 col-lg-3">
+        <div className="col-6 col-lg-3">
           <StatCard
             title="Total Volume"
             value={totalVolume.toLocaleString()}
@@ -196,19 +196,19 @@ const Workouts = () => {
       </div>
 
       {/* Filter & Search Bar Card */}
-      <div className="card card-fittrack p-3 mb-4">
-        <div className="d-flex flex-column flex-lg-row align-items-stretch align-items-lg-center" style={{ gap: '0.75rem' }}>
+      <div className="card card-fittrack p-2 p-md-3 mb-3 mb-md-4">
+        <div className="row g-2 align-items-center">
           {/* Search Input */}
-          <div className="flex-grow-1">
+          <div className="col-8 col-sm-9 col-lg">
             <form onSubmit={handleSearchSubmit}>
-              <div className="input-group">
+              <div className="input-group input-group-sm">
                 <span className="input-group-text bg-light border-end-0 text-muted">
-                  <SearchIcon size={16} />
+                  <SearchIcon size={15} />
                 </span>
                 <input
                   type="text"
                   className="form-control border-start-0 ps-0"
-                  placeholder="Search workouts or exercise names..."
+                  placeholder="Search workouts or exercises..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                 />
@@ -216,10 +216,23 @@ const Workouts = () => {
             </form>
           </div>
 
+          {/* Action: + Log Workout (sits on row 1 next to Search on mobile, last on lg+) */}
+          <div className="col-4 col-sm-3 col-lg-auto order-lg-last">
+            <Link
+              to="/workouts/new"
+              className="btn btn-primary-green btn-sm w-100 px-2 px-md-3 text-nowrap d-flex align-items-center justify-content-center"
+              style={{ gap: '0.35rem' }}
+            >
+              <PlusIcon size={15} />
+              <span className="d-none d-sm-inline">Log Workout</span>
+              <span className="d-sm-none">Log</span>
+            </Link>
+          </div>
+
           {/* Type Dropdown */}
-          <div style={{ minWidth: 135 }}>
+          <div className="col-4 col-lg-auto">
             <select
-              className="form-select form-select-sm"
+              className="form-select form-select-sm workouts-filter-select"
               value={selectedType}
               onChange={(e) => setSelectedType(e.target.value)}
               aria-label="Filter by type"
@@ -233,9 +246,9 @@ const Workouts = () => {
           </div>
 
           {/* Time Range Dropdown */}
-          <div style={{ minWidth: 125 }}>
+          <div className="col-4 col-lg-auto">
             <select
-              className="form-select form-select-sm"
+              className="form-select form-select-sm workouts-filter-select"
               value={timeRange}
               onChange={(e) => setTimeRange(e.target.value)}
               aria-label="Filter by time"
@@ -248,9 +261,9 @@ const Workouts = () => {
           </div>
 
           {/* Sort By Dropdown */}
-          <div style={{ minWidth: 135 }}>
+          <div className="col-4 col-lg-auto">
             <select
-              className="form-select form-select-sm"
+              className="form-select form-select-sm workouts-filter-select"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
               aria-label="Sort workouts"
@@ -261,14 +274,6 @@ const Workouts = () => {
               <option value="duration-asc">Duration (Low-High)</option>
               <option value="name-asc">Name (A-Z)</option>
             </select>
-          </div>
-
-          {/* Action: + Log Workout */}
-          <div>
-            <Link to="/workouts/new" className="btn btn-primary-green btn-sm px-3 text-nowrap d-flex align-items-center" style={{ gap: '0.5rem' }}>
-              <PlusIcon size={16} />
-              <span>Log Workout</span>
-            </Link>
           </div>
         </div>
       </div>

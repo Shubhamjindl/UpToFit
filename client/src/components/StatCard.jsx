@@ -35,7 +35,7 @@ const StatCard = ({
   const theme = themeMap[colorTheme] || themeMap.mint;
 
   return (
-    <div className="stat-card-v2 p-3 p-xl-3.5 h-100 rounded-3 shadow-sm d-flex align-items-center gap-3">
+    <div className="stat-card-v2 p-3 h-100 rounded-3 shadow-sm d-flex align-items-center gap-3">
       <div
         className="stat-card-icon-circle flex-shrink-0 d-flex align-items-center justify-content-center rounded-circle"
         style={{
@@ -48,21 +48,21 @@ const StatCard = ({
         {icon}
       </div>
       <div className="min-w-0 flex-grow-1">
-        <div className="d-flex align-items-baseline gap-1">
+        <div className="d-flex align-items-baseline gap-1 flex-wrap">
           <span className="stat-card-value text-primary-custom" style={{ fontSize: '1.42rem', lineHeight: 1.15, fontWeight: 600, letterSpacing: '-0.4px' }}>
             {value}
           </span>
           {unit && (
-            <span className="text-muted fw-medium" style={{ fontSize: '0.85rem' }}>
+            <span className="stat-card-unit text-muted fw-medium" style={{ fontSize: '0.85rem' }}>
               {unit}
             </span>
           )}
         </div>
-        <div className="text-secondary-custom text-truncate mt-0.5" style={{ fontSize: '0.85rem', fontWeight: 500 }}>
+        <div className="stat-card-title text-secondary-custom text-truncate" style={{ fontSize: '0.85rem', fontWeight: 500, marginTop: '2px' }}>
           {title}
         </div>
         {subtitle && (
-          <div className="text-muted text-truncate" style={{ fontSize: '0.74rem' }}>
+          <div className="stat-card-subtitle text-muted text-truncate" style={{ fontSize: '0.74rem' }}>
             {subtitle}
           </div>
         )}

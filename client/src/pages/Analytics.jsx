@@ -26,6 +26,8 @@ import {
   TrophyIcon,
   ActivityIcon,
   TrendingUpIcon,
+  CalendarIcon,
+  ZapIcon,
 } from '../components/Icons';
 
 const formatChartDate = (dateVal) => {
@@ -62,6 +64,7 @@ const Analytics = () => {
   const [data, setData] = useState(null);
   const [selectedExercise, setSelectedExercise] = useState('');
   const [freqTab, setFreqTab] = useState('active'); // 'active' | '4weeks' | '4months'
+  const [mobileTab, setMobileTab] = useState('progress'); // 'progress' | 'distribution' | 'frequency' | 'trends'
   const [hoveredPieIndex, setHoveredPieIndex] = useState(null);
   const [pieCursor, setPieCursor] = useState({ x: 0, y: 0 });
   const [exerciseProgress, setExerciseProgress] = useState([]);
@@ -212,17 +215,17 @@ const Analytics = () => {
   return (
     <div className="container py-4 animate-fade-in">
       {/* Title Header */}
-      <div className="mb-4">
+      <div className="mb-3 mb-md-4">
         <h1 className="fw-semibold text-primary-custom mb-1 h3" style={{ fontWeight: 600 }}>Progress Analytics</h1>
         <p className="text-muted mb-0 small">
           Visualize workout frequency, duration trends, exercise strength progress, and category distribution
         </p>
       </div>
 
-      {/* Top 4 Metric Cards */}
-      <div className="row g-4 mb-4">
+      {/* Top 4 Metric Cards (2x2 Compact Grid on Mobile) */}
+      <div className="row g-2 g-md-4 mb-3 mb-md-4">
         {/* Card 1: AVG DURATION */}
-        <div className="col-12 col-sm-6 col-lg-3">
+        <div className="col-6 col-lg-3">
           <StatCard
             title="Avg Duration"
             value={summary.totalWorkouts > 0 ? `${summary.averageDuration || 0} min` : '0 min'}
@@ -233,7 +236,7 @@ const Analytics = () => {
         </div>
 
         {/* Card 2: TOP CATEGORY */}
-        <div className="col-12 col-sm-6 col-lg-3">
+        <div className="col-6 col-lg-3">
           <StatCard
             title="Top Category"
             value={summary.favoriteType && summary.favoriteType !== 'None' ? summary.favoriteType : 'None'}
@@ -244,7 +247,7 @@ const Analytics = () => {
         </div>
 
         {/* Card 3: HEAVIEST LIFT */}
-        <div className="col-12 col-sm-6 col-lg-3">
+        <div className="col-6 col-lg-3">
           <StatCard
             title="Heaviest Lift"
             value={summary.heaviestLift?.weight ? `${summary.heaviestLift.weight} kg` : '0 kg'}
@@ -255,7 +258,7 @@ const Analytics = () => {
         </div>
 
         {/* Card 4: TOTAL VOLUME */}
-        <div className="col-12 col-sm-6 col-lg-3">
+        <div className="col-6 col-lg-3">
           <StatCard
             title="Total Volume"
             value={`${(summary.totalVolume || 0).toLocaleString()} kg`}
@@ -266,11 +269,31 @@ const Analytics = () => {
         </div>
       </div>
 
+      {/* Mobile Chip Tab Bar (< md only) */}
+      <div className="d-flex d-md-none mobile-chip-tabs mb-3" role="tablist" aria-label="Analytics chart sections">
+        {[
+          { key: 'progress', label: 'Progress', icon: <TrendingUpIcon size={14} /> },
+          { key: 'distribution', label: 'Distribution', icon: <ActivityIcon size={14} /> },
+          { key: 'frequency', label: 'Frequency', icon: <BarChartIcon size={14} /> },
+          { key: 'trends', label: 'Trends', icon: <CalendarIcon size={14} /> },
+        ].map((tab) => (
+          <button
+            key={tab.key}
+            type="button"
+            onClick={() => setMobileTab(tab.key)}
+            className={`mobile-chip-btn ${mobileTab === tab.key ? 'active' : ''}`}
+          >
+            {tab.icon}
+            <span>{tab.label}</span>
+          </button>
+        ))}
+      </div>
+
       {/* Row 1: 2 Big Charts Side by Side (50% / 50%) with generous spacing */}
-      <div className="row g-4 mb-4 pb-2">
+      <div className={`row g-3 g-md-4 mb-0 mb-md-4 pb-0 pb-md-2 ${mobileTab === 'frequency' || mobileTab === 'trends' ? '' : 'd-none d-md-flex'}`}>
         {/* Chart 1: Workout Frequency (Active Period / 4 Weeks / 4 Months) */}
-        <div className="col-12 col-lg-6">
-          <div className="card card-fittrack p-4 h-100 d-flex flex-column justify-content-between">
+        <div className={`col-12 col-lg-6 ${mobileTab === 'frequency' ? 'mb-3 mb-md-0' : 'd-none d-md-block'}`}>
+          <div className="card card-fittrack p-3 p-md-4 h-100 d-flex flex-column justify-content-between">
             <div>
               <div className="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-3">
                 <div className="d-flex align-items-center" style={{ gap: '0.65rem' }}>
@@ -379,8 +402,8 @@ const Analytics = () => {
         </div>
 
         {/* Chart 2: Session Duration Trend */}
-        <div className="col-12 col-lg-6">
-          <div className="card card-fittrack p-4 h-100">
+        <div className={`col-12 col-lg-6 ${mobileTab === 'trends' ? 'mb-3 mb-md-0' : 'd-none d-md-block'}`}>
+          <div className="card card-fittrack p-3 p-md-4 h-100">
             <div className="d-flex align-items-center mb-3" style={{ gap: '0.65rem' }}>
               <div className="p-1.5 rounded-2 bg-emerald-subtle text-emerald d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: 32, height: 32 }}>
                 <ClockIcon size={16} />
@@ -409,7 +432,7 @@ const Analytics = () => {
                       </linearGradient>
                     </defs>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(148, 163, 184, 0.15)" />
-                    <XAxis dataKey="date" stroke="#94a3b8" fontSize={10} tickLine={false} interval={0} />
+                    <XAxis dataKey="date" stroke="#94a3b8" fontSize={10} tickLine={false} interval="preserveStartEnd" minTickGap={26} />
                     <YAxis stroke="#94a3b8" fontSize={11} tickLine={false} />
                     <Tooltip
                       formatter={(val) => [`${val} min`, 'Duration']}
@@ -440,7 +463,7 @@ const Analytics = () => {
       </div>
 
       {/* Row 2: 2 Big Charts Side by Side (50% / 50%) */}
-      <div className="row g-4 mb-4">
+      <div className={`row g-3 g-md-4 mb-4 ${mobileTab === 'progress' || mobileTab === 'distribution' ? '' : 'd-none d-md-flex'}`}>
         {/* Chart 3: Adaptive Exercise Progression (Weight / Reps / Hold Time) */}
         {(() => {
           const hasWeight = exerciseProgress.some((p) => (Number(p.weight) || 0) > 0);
@@ -496,12 +519,30 @@ const Analytics = () => {
             ? formattedExerciseProgress.filter((p) => (Number(p.weight) || 0) > 0)
             : formattedExerciseProgress;
 
+          // Build concise Key Insight text for mobile Progress view
+          let insightText = '';
+          if (displayProgress.length >= 2) {
+            const firstVal = Number(displayProgress[0][dataKey]) || 0;
+            const lastVal = Number(displayProgress[displayProgress.length - 1][dataKey]) || 0;
+            const diff = lastVal - firstVal;
+            const pct = firstVal > 0 ? Math.round((diff / firstVal) * 100) : 0;
+            if (diff > 0) {
+              insightText = `Your ${selectedExercise} improved by +${diff}${chartUnit} (+${pct}%) across ${displayProgress.length} sessions.`;
+            } else if (diff < 0) {
+              insightText = `Your ${selectedExercise} shifted by ${diff}${chartUnit} (${pct}%) across ${displayProgress.length} sessions.`;
+            } else {
+              insightText = `Your ${selectedExercise} held steady at ${lastVal}${chartUnit} over ${displayProgress.length} sessions.`;
+            }
+          } else if (displayProgress.length === 1) {
+            insightText = `Latest ${selectedExercise} record: ${displayProgress[0][dataKey]}${chartUnit} on ${displayProgress[0].date}.`;
+          }
+
           return (
-            <div className="col-12 col-lg-6">
-              <div className="card card-fittrack p-4 h-100 d-flex flex-column justify-content-between">
+            <div className={`col-12 col-lg-6 ${mobileTab === 'progress' ? 'mb-3 mb-md-0' : 'd-none d-md-block'}`}>
+              <div className="card card-fittrack p-3 p-md-4 h-100 d-flex flex-column justify-content-between">
                 <div>
-                  <div className="d-flex justify-content-between align-items-start mb-3">
-                    <div className="d-flex align-items-center" style={{ gap: '0.65rem' }}>
+                  <div className="d-flex justify-content-between align-items-start gap-2 mb-3">
+                    <div className="d-flex align-items-center min-w-0" style={{ gap: '0.65rem' }}>
                       <div
                         className="p-1.5 rounded-2 d-flex align-items-center justify-content-center flex-shrink-0"
                         style={{ width: 32, height: 32, backgroundColor: `${chartColor}20`, color: chartColor }}
@@ -600,7 +641,7 @@ const Analytics = () => {
                             </linearGradient>
                           </defs>
                           <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(148, 163, 184, 0.15)" />
-                          <XAxis dataKey="date" stroke="#94a3b8" fontSize={10} tickLine={false} interval={0} />
+                          <XAxis dataKey="date" stroke="#94a3b8" fontSize={10} tickLine={false} interval="preserveStartEnd" minTickGap={26} />
                           <YAxis
                             stroke="#94a3b8"
                             fontSize={11}
@@ -636,14 +677,31 @@ const Analytics = () => {
                     )}
                   </div>
                 </div>
+
+                {/* Mobile Key Insight Box */}
+                {insightText && (
+                  <div className="d-md-none analytics-insight-box mt-3 d-flex align-items-start gap-2">
+                    <span className="text-emerald flex-shrink-0 mt-0.5">
+                      <ZapIcon size={16} />
+                    </span>
+                    <div>
+                      <div className="fw-bold text-primary-custom" style={{ fontSize: '0.8rem' }}>
+                        Key Insight
+                      </div>
+                      <div className="text-muted" style={{ fontSize: '0.76rem', lineHeight: 1.4 }}>
+                        {insightText}
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           );
         })()}
 
         {/* Chart 4: Workout Type Distribution Donut Chart */}
-        <div className="col-12 col-lg-6">
-          <div className="card card-fittrack p-4 h-100 d-flex flex-column justify-content-between">
+        <div className={`col-12 col-lg-6 ${mobileTab === 'distribution' ? 'mb-3 mb-md-0' : 'd-none d-md-block'}`}>
+          <div className="card card-fittrack p-3 p-md-4 h-100 d-flex flex-column justify-content-between">
             <div>
               <div className="d-flex align-items-center mb-3" style={{ gap: '0.65rem' }}>
                 <div className="p-1.5 rounded-2 bg-emerald-subtle text-emerald d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: 32, height: 32 }}>
@@ -807,7 +865,10 @@ const Analytics = () => {
                           backgroundColor: TYPE_COLORS[t.name] || DEFAULT_COLORS[idx % DEFAULT_COLORS.length],
                         }}
                       />
-                      <span className="text-muted">{t.name}</span>
+                      <span className="text-muted">
+                        {t.name}{' '}
+                        <strong className="d-md-none text-primary-custom">{t.percentage || 0}%</strong>
+                      </span>
                     </div>
                   ))}
                 </div>

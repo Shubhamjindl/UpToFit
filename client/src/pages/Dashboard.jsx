@@ -42,9 +42,10 @@ const Dashboard = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  // Frequently Trained filters
+  // Frequently Trained filters & mobile chip tab
   const [focusCategory, setFocusCategory] = useState('all');
   const [focusTimeframe, setFocusTimeframe] = useState('all');
+  const [mobileTab, setMobileTab] = useState('activity'); // 'activity' | 'focus' | 'recent' | 'snapshot'
 
   // Modal state
   const [activeModalWorkout, setActiveModalWorkout] = useState(null);
@@ -132,11 +133,11 @@ const Dashboard = () => {
   return (
     <div className="container py-3.5 animate-fade-in">
       {/* Welcome Header */}
-      <div className="mb-3.5">
+      <div className="mb-3">
         <h1 className="fw-bold text-primary-custom mb-1 h3">
           Welcome back, {user?.name?.split(' ')[0] || 'Athlete'}! 👋
         </h1>
-        <p className="text-muted mb-0 small">
+        <p className="text-muted mb-0 small d-none d-md-block">
           Track workouts, analyze progress, and stay consistent with your fitness goals.
         </p>
       </div>
@@ -192,9 +193,9 @@ const Dashboard = () => {
         </div>
       )}
 
-      {/* 4 Stat Cards - Clean, Flat, Static */}
-      <div className="row g-3 mb-4">
-        <div className="col-12 col-sm-6 col-lg-3">
+      {/* 4 Stat Cards - 2x2 Compact Grid on Mobile */}
+      <div className="row g-2 g-md-3 mb-3 mb-md-4">
+        <div className="col-6 col-lg-3">
           <StatCard
             title="Workouts"
             value={stats?.totalWorkouts || 0}
@@ -204,7 +205,7 @@ const Dashboard = () => {
           />
         </div>
 
-        <div className="col-12 col-sm-6 col-lg-3">
+        <div className="col-6 col-lg-3">
           <StatCard
             title="Exercises"
             value={stats?.totalExercises || 0}
@@ -214,7 +215,7 @@ const Dashboard = () => {
           />
         </div>
 
-        <div className="col-12 col-sm-6 col-lg-3">
+        <div className="col-6 col-lg-3">
           <StatCard
             title="Active Time"
             value={durationHours}
@@ -225,7 +226,7 @@ const Dashboard = () => {
           />
         </div>
 
-        <div className="col-12 col-sm-6 col-lg-3">
+        <div className="col-6 col-lg-3">
           <StatCard
             title="Training Volume"
             value={(stats?.totalVolume || 0).toLocaleString()}
@@ -237,11 +238,31 @@ const Dashboard = () => {
         </div>
       </div>
 
+      {/* Mobile Chip Tab Bar (< md only) */}
+      <div className="d-flex d-md-none mobile-chip-tabs mb-3" role="tablist" aria-label="Dashboard sections">
+        {[
+          { key: 'activity', label: 'Activity', icon: <BarChartIcon size={14} /> },
+          { key: 'focus', label: 'Focus', icon: <DumbbellIcon size={14} /> },
+          { key: 'recent', label: 'Recent', icon: <ClipboardIcon size={14} /> },
+          { key: 'snapshot', label: 'Snapshot', icon: <TargetIcon size={14} /> },
+        ].map((tab) => (
+          <button
+            key={tab.key}
+            type="button"
+            onClick={() => setMobileTab(tab.key)}
+            className={`mobile-chip-btn ${mobileTab === tab.key ? 'active' : ''}`}
+          >
+            {tab.icon}
+            <span>{tab.label}</span>
+          </button>
+        ))}
+      </div>
+
       {/* Row 1: Weekly Activity (Left) + Frequently Trained Vertical (Right) */}
-      <div className="row g-4 mb-4 pb-1">
+      <div className={`row g-3 g-md-4 mb-0 mb-md-4 pb-0 pb-md-1 ${mobileTab === 'activity' || mobileTab === 'focus' ? '' : 'd-none d-md-flex'}`}>
         {/* Weekly Activity Bar Chart */}
-        <div className="col-12 col-lg-7">
-          <div className="card card-fittrack p-4 h-100 d-flex flex-column justify-content-between">
+        <div className={`col-12 col-lg-7 ${mobileTab === 'activity' ? 'mb-3 mb-md-0' : 'd-none d-md-block'}`}>
+          <div className="card card-fittrack p-3 p-md-4 h-100 d-flex flex-column justify-content-between">
             <div>
               <div className="d-flex justify-content-between align-items-center mb-3">
                 <div className="d-flex align-items-center gap-2">
@@ -303,8 +324,8 @@ const Dashboard = () => {
         </div>
 
         {/* Frequently Trained Card (Vertical Design on Right) */}
-        <div className="col-12 col-lg-5">
-          <div className="card card-fittrack p-4 h-100 d-flex flex-column justify-content-between">
+        <div className={`col-12 col-lg-5 ${mobileTab === 'focus' ? 'mb-3 mb-md-0' : 'd-none d-md-block'}`}>
+          <div className="card card-fittrack p-3 p-md-4 h-100 d-flex flex-column justify-content-between">
             <div>
               <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
                 <div className="d-flex align-items-center gap-1.5 min-w-0">
@@ -411,9 +432,9 @@ const Dashboard = () => {
       </div>
 
       {/* Row 2: Recent Workouts (Left) + Fitness Snapshot Vertical (Right) */}
-      <div className="row g-4 mb-4">
+      <div className={`row g-3 g-md-4 mb-3 mb-md-4 ${mobileTab === 'recent' || mobileTab === 'snapshot' ? '' : 'd-none d-md-flex'}`}>
         {/* Recent Workouts Section */}
-        <div className="col-12 col-lg-8">
+        <div className={`col-12 col-lg-8 ${mobileTab === 'recent' ? '' : 'd-none d-md-block'}`}>
           <div className="d-flex justify-content-between align-items-center mb-3">
             <div className="d-flex align-items-center gap-2">
               <div className="p-1.5 rounded-2 bg-emerald-subtle text-emerald d-flex align-items-center justify-content-center">
@@ -473,8 +494,8 @@ const Dashboard = () => {
         </div>
 
         {/* Fitness Snapshot Vertical Card (Right) */}
-        <div className="col-12 col-lg-4">
-          <div className="card card-fittrack fitness-snapshot-card p-4 h-100 d-flex flex-column justify-content-between">
+        <div className={`col-12 col-lg-4 ${mobileTab === 'snapshot' ? '' : 'd-none d-md-block'}`}>
+          <div className="card card-fittrack fitness-snapshot-card p-3 p-md-4 h-100 d-flex flex-column justify-content-between">
             {/* Decorative Sparkline Wave */}
             <svg className="snapshot-sparkline-bg" viewBox="0 0 140 80" fill="none">
               <path
