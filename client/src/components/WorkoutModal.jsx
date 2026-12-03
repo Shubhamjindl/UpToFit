@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import ReactDOM from 'react-dom';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { findPresetExercise } from '../data/exercises';
 import {
   CloseIcon,
   CalendarIcon,
@@ -9,6 +10,61 @@ import {
   DumbbellIcon,
   EditIcon,
 } from './Icons';
+
+const CARDIO_SPORTS_REGEX =
+  /\b(run|running|jog|jogging|sprint|treadmill|cycl|cycling|bike|biking|swim|swimming|jump rope|skipping|burpee|football|soccer|cricket|badminton|tennis|basketball|boxing|climb|climber|rowing|row|hiit|elliptical|stair)\b/i;
+const HOLD_REGEX =
+  /\b(plank|hold|yoga|asana|stretch|stretching|surya|namaskar|downward|cobra|warrior|child|meditat|savasana|bridge pose|tree pose)\b/i;
+
+/**
+ * Determine how an exercise's reps/duration and weight fields should render
+ * based on preset metadata, exercise name, and parent workout type.
+ */
+const getExerciseDisplay = (ex, workoutType = 'Strength') => {
+  const preset = findPresetExercise(ex?.name || '');
+  const wType = workoutType || 'Strength';
+  const name = ex?.name || '';
+  const hasWeight = (Number(ex?.weight) || 0) > 0;
+
+  const isCardioOrSports =
+    preset?.mode === 'cardio' ||
+    (!preset &&
+      (['Cardio', 'Running', 'Cycling', 'HIIT', 'Sports'].includes(wType) ||
+        CARDIO_SPORTS_REGEX.test(name)));
+
+  const isHold =
+    !isCardioOrSports &&
+    (preset?.mode === 'hold' ||
+      (!preset && (wType === 'Yoga' || HOLD_REGEX.test(name))));
+
+  const isTimed = isCardioOrSports || isHold;
+  const unit = isHold ? 'sec' : isCardioOrSports ? 'min' : 'reps';
+  const setsLabel =
+    wType === 'Sports' || (wType === 'Hybrid' && isCardioOrSports)
+      ? Number(ex?.sets) === 1
+        ? 'round'
+        : 'rounds'
+      : Number(ex?.sets) === 1
+      ? 'set'
+      : 'sets';
+
+  let weightLabel = 'Bodyweight';
+  let hideWeightOnMobile = false;
+  if (hasWeight) {
+    weightLabel = `${ex.weight} kg`;
+  } else if (isTimed) {
+    weightLabel = '—';
+    hideWeightOnMobile = true;
+  }
+
+  return {
+    isTimed,
+    unit,
+    setsUnit: setsLabel,
+    weightLabel,
+    hideWeightOnMobile,
+  };
+};
 
 const WorkoutModal = ({ workout, onClose }) => {
   const { user, isDemo: authDemo } = useAuth();
@@ -147,13 +203,21 @@ const WorkoutModal = ({ workout, onClose }) => {
               </span>
             </h6>
 
-            {exercises.length > 0 ? (
-              <>
-                {/* Mobile Stacked Cards */}
-                <div className="d-md-none d-flex flex-column gap-2">
-                  {exercises.map((ex, idx) => {
-                    const setVolume = (ex.sets || 0) * (ex.reps || 0) * (ex.weight || 0);
-                    return (
+            {exercises.length > 0 ? (() => {
+              const displayItems = exercises.map((ex) => ({
+                ex,
+                meta: getExerciseDisplay(ex, workout.type),
+                setVolume: (ex.sets || 0) * (ex.reps || 0) * (ex.weight || 0),
+              }));
+              const hasTimed = displayItems.some((item) => item.meta.isTimed);
+              const hasReps = displayItems.some((item) => !item.meta.isTimed);
+              const metricColumnLabel = hasTimed && hasReps ? 'Reps / Time' : hasTimed ? 'Duration' : 'Reps';
+
+              return (
+                <>
+                  {/* Mobile Stacked Cards */}
+                  <div className="d-md-none d-flex flex-column gap-2">
+                    {displayItems.map(({ ex, meta, setVolume }, idx) => (
                       <div key={idx} className="p-3 bg-light-section rounded-3 border">
                         <div className="d-flex align-items-center justify-content-between gap-2 mb-2">
                           <div className="d-flex align-items-center gap-2 min-w-0">
@@ -172,36 +236,35 @@ const WorkoutModal = ({ workout, onClose }) => {
                         </div>
                         <div className="d-flex flex-wrap align-items-center gap-1.5 smaller text-muted">
                           <span className="pill-stat-badge">
-                            <strong className="text-primary-custom">{ex.sets}</strong> sets
+                            <strong className="text-primary-custom">{ex.sets}</strong> {meta.setsUnit}
                           </span>
                           <span className="pill-stat-badge">
-                            <strong className="text-primary-custom">{ex.reps}</strong> reps
+                            <strong className="text-primary-custom">{ex.reps}</strong> {meta.unit}
                           </span>
-                          <span className="pill-stat-badge font-monospace">
-                            {ex.weight > 0 ? `${ex.weight} kg` : 'Bodyweight'}
-                          </span>
+                          {!meta.hideWeightOnMobile && (
+                            <span className="pill-stat-badge font-monospace">
+                              {meta.weightLabel}
+                            </span>
+                          )}
                         </div>
                       </div>
-                    );
-                  })}
-                </div>
+                    ))}
+                  </div>
 
-                {/* Desktop Table */}
-                <div className="d-none d-md-block table-responsive border rounded-3">
-                  <table className="table table-hover align-middle mb-0">
-                    <thead className="bg-light-section">
-                      <tr className="small text-uppercase text-muted">
-                        <th className="ps-3 py-3">Exercise</th>
-                        <th className="text-center py-3">Sets</th>
-                        <th className="text-center py-3">Reps</th>
-                        <th className="text-center py-3">Weight</th>
-                        <th className="text-end pe-3 py-3">Subtotal Volume</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {exercises.map((ex, idx) => {
-                        const setVolume = (ex.sets || 0) * (ex.reps || 0) * (ex.weight || 0);
-                        return (
+                  {/* Desktop Table */}
+                  <div className="d-none d-md-block table-responsive border rounded-3">
+                    <table className="table table-hover align-middle mb-0">
+                      <thead className="bg-light-section">
+                        <tr className="small text-uppercase text-muted">
+                          <th className="ps-3 py-3">Exercise</th>
+                          <th className="text-center py-3">Sets</th>
+                          <th className="text-center py-3">{metricColumnLabel}</th>
+                          <th className="text-center py-3">Weight</th>
+                          <th className="text-end pe-3 py-3">Subtotal Volume</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {displayItems.map(({ ex, meta, setVolume }, idx) => (
                           <tr key={idx}>
                             <td className="ps-3 fw-semibold text-primary-custom">
                               <span className="badge bg-light-section text-muted me-2 font-monospace">
@@ -210,21 +273,23 @@ const WorkoutModal = ({ workout, onClose }) => {
                               {ex.name}
                             </td>
                             <td className="text-center font-monospace">{ex.sets}</td>
-                            <td className="text-center font-monospace">{ex.reps}</td>
                             <td className="text-center font-monospace">
-                              {ex.weight > 0 ? `${ex.weight} kg` : 'Bodyweight'}
+                              {meta.isTimed || (hasTimed && hasReps) ? `${ex.reps} ${meta.unit}` : ex.reps}
+                            </td>
+                            <td className="text-center font-monospace">
+                              {meta.weightLabel}
                             </td>
                             <td className="text-end pe-3 font-monospace fw-semibold text-secondary">
                               {setVolume > 0 ? `${setVolume.toLocaleString()} kg` : '-'}
                             </td>
                           </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              </>
-            ) : (
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
+              );
+            })() : (
               <div className="p-4 bg-light-section text-center rounded-3 text-muted">
                 No individual sets recorded for this workout.
               </div>
