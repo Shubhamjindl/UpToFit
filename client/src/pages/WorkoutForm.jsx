@@ -632,6 +632,36 @@ const WorkoutForm = () => {
       return;
     }
 
+    // Require at least one exercise with a name
+    const filledExercises = exercises.filter((ex) => ex.name && ex.name.trim() !== '');
+    if (filledExercises.length === 0) {
+      const isMobileViewport = typeof window !== 'undefined' && window.innerWidth < 768;
+      if (isMobileViewport && mobileEditingIndex === null) {
+        const emptyIdx = exercises.findIndex((ex) => !(ex.name || '').trim());
+        const targetIdx = emptyIdx !== -1 ? emptyIdx : exercises.length;
+        handleMobileAddExercise();
+        requestAnimationFrame(() => {
+          const nameEl = exNameInputRefs.current[targetIdx];
+          if (nameEl) {
+            nameEl.setCustomValidity('Please add at least one exercise.');
+            nameEl.reportValidity();
+          } else {
+            setError('Please add at least one exercise to your workout.');
+          }
+        });
+      } else {
+        const targetIdx = mobileEditingIndex ?? 0;
+        const nameEl = exNameInputRefs.current[targetIdx];
+        if (nameEl) {
+          nameEl.setCustomValidity('Please add at least one exercise.');
+          nameEl.reportValidity();
+        } else {
+          setError('Please add at least one exercise to your workout.');
+        }
+      }
+      return;
+    }
+
     // Filter exercises that have names filled in & enforce required focus tag on custom exercises
     const categoryTags = FOCUS_TAGS_BY_CATEGORY[type] || FOCUS_TAGS_BY_CATEGORY.Strength;
 
@@ -667,8 +697,6 @@ const WorkoutForm = () => {
         return;
       }
     }
-
-    const filledExercises = exercises.filter((ex) => ex.name && ex.name.trim() !== '');
 
     const validExercises = filledExercises.map((ex) => {
       const trimmedName = ex.name.trim();
@@ -955,7 +983,7 @@ const WorkoutForm = () => {
 
             {exercises.length === 0 ? (
               <div className="p-4 bg-light rounded-3 text-center text-muted mb-3">
-                No exercises added yet. Click <strong>"Add Exercise"</strong> to log sets and movements, or leave empty for pure continuous cardio sessions.
+                No exercises added yet. Click <strong>"Add Exercise"</strong> to add at least one exercise.
               </div>
             ) : (
               <div className="d-flex flex-column gap-2.5 gap-md-3 mb-3">

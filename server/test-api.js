@@ -197,11 +197,29 @@ async function runTests() {
       type: 'Cardio',
       duration: 35,
       notes: '5km park circuit under sunny skies',
-      exercises: [],
+      exercises: [
+        { name: 'Running', sets: 1, reps: 5, weight: 0, muscleGroup: 'Legs & Endurance', unit: 'km' },
+      ],
     }),
   });
   const workout2Data = await workout2Res.json();
   assert(workout2Res.status === 201 && workout2Data.data?._id, 'POST /api/workouts (Create Cardio Run)', workout2Data.data?.name);
+
+  // 3c-2. POST /api/workouts - Validation: Empty exercises should fail (400)
+  const emptyExRes = await fetch(`${baseUrl}/workouts`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token1}`,
+    },
+    body: JSON.stringify({
+      name: 'Empty Exercise Session',
+      type: 'Cardio',
+      duration: 20,
+      exercises: [],
+    }),
+  });
+  assert(emptyExRes.status === 400, 'POST /api/workouts (Validation: Empty Exercises)', 'Rejected with 400');
 
   // 3d. GET /api/workouts (List all workouts)
   const listWorkoutsRes = await fetch(`${baseUrl}/workouts`, {

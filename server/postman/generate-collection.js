@@ -241,7 +241,9 @@ const collection = {
                 date: new Date(Date.now() - 86400000).toISOString(),
                 duration: 32,
                 notes: "Maintained 5:15/km pace throughout.",
-                exercises: []
+                exercises: [
+                  { name: "Running", sets: 1, reps: 5, weight: 0, muscleGroup: "Legs & Endurance", unit: "km" }
+                ]
               }, null, 2)
             },
             url: { raw: "{{baseUrl}}/workouts", host: ["{{baseUrl}}"], path: ["workouts"] }

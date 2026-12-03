@@ -313,7 +313,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"5K Sunset Tempo Run\",\n  \"type\": \"Cardio\",\n  \"date\": \"2026-11-14T11:37:59.679Z\",\n  \"duration\": 32,\n  \"notes\": \"Maintained 5:15/km pace throughout.\",\n  \"exercises\": []\n}"
+              "raw": "{\n  \"name\": \"5K Sunset Tempo Run\",\n  \"type\": \"Cardio\",\n  \"date\": \"2026-11-14T11:37:59.679Z\",\n  \"duration\": 32,\n  \"notes\": \"Maintained 5:15/km pace throughout.\",\n  \"exercises\": [\n    {\n      \"name\": \"Running\",\n      \"sets\": 1,\n      \"reps\": 5,\n      \"weight\": 0,\n      \"muscleGroup\": \"Legs & Endurance\",\n      \"unit\": \"km\"\n    }\n  ]\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/workouts",

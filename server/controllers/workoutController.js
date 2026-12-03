@@ -120,7 +120,7 @@ const createWorkout = async (req, res) => {
       });
     }
 
-    // Sanitize exercises if provided
+    // Sanitize exercises and require at least one exercise
     const sanitizedExercises = Array.isArray(exercises)
       ? exercises
           .filter((ex) => ex.name && ex.name.trim() !== '')
@@ -133,6 +133,13 @@ const createWorkout = async (req, res) => {
             unit: ex.unit ? String(ex.unit).trim() : '',
           }))
       : [];
+
+    if (sanitizedExercises.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'At least one exercise is required to log a workout',
+      });
+    }
 
     const workout = await Workout.create({
       user: req.user._id,
@@ -183,17 +190,28 @@ const updateWorkout = async (req, res) => {
     if (duration !== undefined) workout.duration = Number(duration);
     if (notes !== undefined) workout.notes = notes.trim();
 
-    if (Array.isArray(exercises)) {
-      workout.exercises = exercises
-        .filter((ex) => ex.name && ex.name.trim() !== '')
-        .map((ex) => ({
-          name: ex.name.trim(),
-          sets: Number(ex.sets) > 0 ? Number(ex.sets) : 1,
-          reps: Number(ex.reps) > 0 ? Number(ex.reps) : 1,
-          weight: Number(ex.weight) >= 0 ? Number(ex.weight) : 0,
-          muscleGroup: ex.muscleGroup ? String(ex.muscleGroup).trim() : '',
-          unit: ex.unit ? String(ex.unit).trim() : '',
-        }));
+    if (exercises !== undefined) {
+      const sanitizedExercises = Array.isArray(exercises)
+        ? exercises
+            .filter((ex) => ex.name && ex.name.trim() !== '')
+            .map((ex) => ({
+              name: ex.name.trim(),
+              sets: Number(ex.sets) > 0 ? Number(ex.sets) : 1,
+              reps: Number(ex.reps) > 0 ? Number(ex.reps) : 1,
+              weight: Number(ex.weight) >= 0 ? Number(ex.weight) : 0,
+              muscleGroup: ex.muscleGroup ? String(ex.muscleGroup).trim() : '',
+              unit: ex.unit ? String(ex.unit).trim() : '',
+            }))
+        : [];
+
+      if (sanitizedExercises.length === 0) {
+        return res.status(400).json({
+          success: false,
+          message: 'At least one exercise is required in a workout',
+        });
+      }
+
+      workout.exercises = sanitizedExercises;
     }
 
     const updatedWorkout = await workout.save();
