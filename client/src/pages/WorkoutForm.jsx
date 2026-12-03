@@ -12,6 +12,10 @@ import {
   LockIcon,
   CloseIcon,
   ZapIcon,
+  EditIcon,
+  ChevronDownIcon,
+  DumbbellIcon,
+  ClipboardIcon,
 } from '../components/Icons';
 import {
   getExercisesByCategory,
@@ -85,11 +89,26 @@ const WorkoutForm = () => {
   const [activeDropdownIndex, setActiveDropdownIndex] = useState(null);
   const [selectedGuideExercise, setSelectedGuideExercise] = useState(null);
   const dropdownRef = useRef(null);
+  const formRef = useRef(null);
+  const exNameInputRefs = useRef({});
   const focusAnchorRefs = useRef({});
+  const notesSectionRef = useRef(null);
 
-  // Clear any native Target Focus custom validity whenever exercises or category change
+  // Mobile progressive layout state (accordion sections + inline single-exercise editor)
+  const [mobileStep, setMobileStep] = useState(isEditMode ? 2 : 1);
+  const [mobileDetailsOpen, setMobileDetailsOpen] = useState(!isEditMode);
+  const [mobileNotesOpen, setMobileNotesOpen] = useState(false);
+  const [mobileEditingIndex, setMobileEditingIndex] = useState(null);
+  const [mobileEditSnapshot, setMobileEditSnapshot] = useState(null);
+  const [updatedRowIndex, setUpdatedRowIndex] = useState(null);
+  const [mobileDeleteTarget, setMobileDeleteTarget] = useState(null);
+
+  // Clear any native Target Focus or Exercise Name custom validity whenever exercises or category change
   useEffect(() => {
     Object.values(focusAnchorRefs.current).forEach((el) => {
+      if (el) el.setCustomValidity('');
+    });
+    Object.values(exNameInputRefs.current).forEach((el) => {
       if (el) el.setCustomValidity('');
     });
   }, [exercises, type]);
@@ -237,6 +256,9 @@ const WorkoutForm = () => {
         },
       ]);
       setActiveDropdownIndex(null);
+      setMobileEditingIndex(null);
+      setMobileEditSnapshot(null);
+      setUpdatedRowIndex(null);
     }
   };
 
@@ -254,9 +276,135 @@ const WorkoutForm = () => {
     ]);
   };
 
+  // Mobile: Add exercise inline (reuses an unused blank row if present so no stray empty rows accumulate)
+  const handleMobileAddExercise = () => {
+    const emptyIdx = exercises.findIndex((ex) => !(ex.name || '').trim());
+    if (emptyIdx !== -1 && mobileEditingIndex === null) {
+      setMobileEditSnapshot({ index: emptyIdx, data: { ...exercises[emptyIdx] }, isNew: true });
+      setMobileEditingIndex(emptyIdx);
+    } else {
+      const nextIdx = exercises.length;
+      const newEx = {
+        name: '',
+        sets: 3,
+        reps: type === 'Yoga' ? 45 : 10,
+        weight: 0,
+        muscleGroup: '',
+      };
+      setExercises((prev) => [...prev, newEx]);
+      setMobileEditSnapshot({ index: nextIdx, data: { ...newEx }, isNew: true });
+      setMobileEditingIndex(nextIdx);
+    }
+    setMobileStep(2);
+    setActiveDropdownIndex(null);
+  };
+
+  // Mobile: Start inline editing of an existing exercise row
+  const handleMobileStartEdit = (index) => {
+    setMobileEditSnapshot({ index, data: { ...exercises[index] }, isNew: false });
+    setMobileEditingIndex(index);
+    setMobileStep(2);
+    setActiveDropdownIndex(null);
+  };
+
+  // Mobile: Cancel inline edit (reverts unsaved changes or discards a newly added draft row)
+  const handleMobileCancelEdit = (index) => {
+    if (mobileEditSnapshot?.index === index) {
+      if (mobileEditSnapshot.isNew) {
+        setExercises((prev) => prev.filter((_, idx) => idx !== index));
+      } else {
+        setExercises((prev) => {
+          const next = [...prev];
+          next[index] = { ...mobileEditSnapshot.data };
+          return next;
+        });
+      }
+    }
+    setMobileEditingIndex(null);
+    setMobileEditSnapshot(null);
+    setActiveDropdownIndex(null);
+  };
+
+  // Mobile: Validate and commit inline edit back into compact summary row
+  const handleMobileSaveExercise = (index) => {
+    const ex = exercises[index];
+    const trimmedName = (ex?.name || '').trim();
+    if (!trimmedName) {
+      const nameEl = exNameInputRefs.current[index];
+      if (nameEl) {
+        nameEl.setCustomValidity('Please enter an exercise name.');
+        nameEl.reportValidity();
+      }
+      return;
+    }
+
+    const categoryTags = FOCUS_TAGS_BY_CATEGORY[type] || FOCUS_TAGS_BY_CATEGORY.Strength;
+    const isPreset = Boolean(findPresetExercise(trimmedName, type));
+    const tag = (ex.muscleGroup || '').trim();
+    if (!isPreset && (!tag || !categoryTags.includes(tag))) {
+      const anchorEl = focusAnchorRefs.current[index];
+      if (anchorEl) {
+        anchorEl.setCustomValidity(`Please select a Target Focus tag for "${trimmedName}".`);
+        anchorEl.reportValidity();
+      } else {
+        setError(`Please select a Target Focus tag for "${trimmedName}".`);
+      }
+      return;
+    }
+
+    setMobileEditingIndex(null);
+    setMobileEditSnapshot(null);
+    setActiveDropdownIndex(null);
+    setUpdatedRowIndex(index);
+  };
+
   // Remove exercise row
   const handleRemoveExercise = (index) => {
     setExercises((prev) => prev.filter((_, idx) => idx !== index));
+    if (mobileEditingIndex === index) {
+      setMobileEditingIndex(null);
+      setMobileEditSnapshot(null);
+    } else if (mobileEditingIndex !== null && mobileEditingIndex > index) {
+      setMobileEditingIndex((prev) => prev - 1);
+    }
+    if (updatedRowIndex === index) {
+      setUpdatedRowIndex(null);
+    } else if (updatedRowIndex !== null && updatedRowIndex > index) {
+      setUpdatedRowIndex((prev) => prev - 1);
+    }
+  };
+
+  // Mobile: Build compact summary text & focus tag badge for a collapsed exercise card
+  const getMobileExerciseSummary = (ex) => {
+    const setsCount = Number(ex.sets) || 0;
+    const repsVal = Number(ex.reps) || 0;
+    const weightVal = Number(ex.weight) || 0;
+
+    const setsUnit =
+      type === 'Sports'
+        ? setsCount === 1
+          ? 'round'
+          : 'rounds'
+        : setsCount === 1
+        ? 'set'
+        : 'sets';
+
+    const preset = findPresetExercise(ex.name || '', type);
+    const isCardioOrSports =
+      preset?.mode === 'cardio' || (!preset && (type === 'Cardio' || type === 'Sports'));
+    const isHold =
+      !isCardioOrSports && (preset?.mode === 'hold' || (!preset && type === 'Yoga'));
+
+    const metricUnit = isHold ? 'sec' : isCardioOrSports ? 'min' : 'reps';
+    const weightPart = !isWeightHidden && weightVal > 0 ? ` × ${weightVal} kg` : '';
+    const focusTag =
+      (ex.muscleGroup || '').trim() ||
+      (preset?.muscles ? preset.muscles.split(',')[0].trim() : '');
+
+    return {
+      metricsText: `${setsCount} ${setsUnit} × ${repsVal} ${metricUnit}${weightPart}`,
+      focusTag,
+    };
   };
 
   // Change exercise field (auto-populates saved custom focus tag when typing a previously logged exercise)
@@ -421,13 +569,16 @@ const WorkoutForm = () => {
       return;
     }
 
-    if (!name.trim()) {
-      setError('Please provide a workout title/name.');
-      return;
-    }
-
-    if (!duration || Number(duration) <= 0) {
-      setError('Duration must be greater than 0 minutes.');
+    if (!name.trim() || !date || !duration || Number(duration) <= 0 || Number(duration) > 1440) {
+      if (!mobileDetailsOpen) {
+        setMobileDetailsOpen(true);
+        setMobileStep(1);
+        requestAnimationFrame(() => {
+          formRef.current?.reportValidity();
+        });
+      } else {
+        formRef.current?.reportValidity();
+      }
       return;
     }
 
@@ -441,12 +592,28 @@ const WorkoutForm = () => {
       const isPreset = Boolean(findPresetExercise(trimmedName, type));
       const tag = (ex.muscleGroup || '').trim();
       if (!isPreset && (!tag || !categoryTags.includes(tag))) {
-        const anchorEl = focusAnchorRefs.current[idx];
-        if (anchorEl) {
-          anchorEl.setCustomValidity(`Please select a Target Focus tag for "${trimmedName}".`);
-          anchorEl.reportValidity();
+        const isMobileViewport = typeof window !== 'undefined' && window.innerWidth < 768;
+        if (isMobileViewport && mobileEditingIndex !== idx) {
+          setMobileEditSnapshot({ index: idx, data: { ...ex }, isNew: false });
+          setMobileEditingIndex(idx);
+          setMobileStep(2);
+          requestAnimationFrame(() => {
+            const anchorEl = focusAnchorRefs.current[idx];
+            if (anchorEl) {
+              anchorEl.setCustomValidity(`Please select a Target Focus tag for "${trimmedName}".`);
+              anchorEl.reportValidity();
+            } else {
+              setError(`Please select a Target Focus tag for "${trimmedName}".`);
+            }
+          });
         } else {
-          setError(`Please select a Target Focus tag for "${trimmedName}".`);
+          const anchorEl = focusAnchorRefs.current[idx];
+          if (anchorEl) {
+            anchorEl.setCustomValidity(`Please select a Target Focus tag for "${trimmedName}".`);
+            anchorEl.reportValidity();
+          } else {
+            setError(`Please select a Target Focus tag for "${trimmedName}".`);
+          }
         }
         return;
       }
@@ -577,11 +744,84 @@ const WorkoutForm = () => {
         </div>
       )}
 
-      <form onSubmit={handleSubmit}>
-        <div className="card card-fittrack p-4 p-md-5 mb-4">
-          <h5 className="fw-bold text-primary-custom mb-3">General Details</h5>
+      {/* Mobile 3-Step Indicator */}
+      <div className="d-md-none mobile-workout-stepper" role="tablist" aria-label="Workout form steps">
+        <button
+          type="button"
+          className={`mobile-step-btn ${mobileStep === 1 ? 'is-active' : ''} ${name.trim() && Number(duration) > 0 ? 'is-done' : ''}`}
+          onClick={() => {
+            setMobileStep(1);
+            setMobileDetailsOpen(true);
+            setMobileNotesOpen(false);
+          }}
+        >
+          <span className="mobile-step-circle">1</span>
+          <span className="mobile-step-label">Details</span>
+        </button>
+        <div className={`mobile-step-line ${name.trim() && Number(duration) > 0 ? 'is-done' : ''}`} />
+        <button
+          type="button"
+          className={`mobile-step-btn ${mobileStep === 2 ? 'is-active' : ''} ${exercises.some((ex) => (ex.name || '').trim()) ? 'is-done' : ''}`}
+          onClick={() => {
+            setMobileStep(2);
+            setMobileDetailsOpen(false);
+            setMobileNotesOpen(false);
+          }}
+        >
+          <span className="mobile-step-circle">2</span>
+          <span className="mobile-step-label">Exercises</span>
+        </button>
+        <div className={`mobile-step-line ${exercises.some((ex) => (ex.name || '').trim()) ? 'is-done' : ''}`} />
+        <button
+          type="button"
+          className={`mobile-step-btn ${mobileStep === 3 ? 'is-active' : ''}`}
+          onClick={() => {
+            setMobileStep(3);
+            setMobileDetailsOpen(false);
+            setMobileNotesOpen(true);
+            requestAnimationFrame(() => {
+              notesSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            });
+          }}
+        >
+          <span className="mobile-step-circle">3</span>
+          <span className="mobile-step-label">Review</span>
+        </button>
+      </div>
 
-          <div className="row g-3 mb-4">
+      <form ref={formRef} noValidate onSubmit={handleSubmit}>
+        <div className="card card-fittrack p-3 p-md-5 mb-3 mb-md-4">
+          {/* Desktop Heading */}
+          <h5 className="fw-bold text-primary-custom mb-3 d-none d-md-block">General Details</h5>
+
+          {/* Mobile Collapsible Workout Details Trigger */}
+          <button
+            type="button"
+            className="mobile-accordion-trigger d-md-none mb-2"
+            onClick={() => {
+              const next = !mobileDetailsOpen;
+              setMobileDetailsOpen(next);
+              if (next) setMobileStep(1);
+            }}
+            aria-expanded={mobileDetailsOpen}
+          >
+            <div className="d-flex align-items-center gap-2 min-w-0">
+              <span className="text-emerald d-inline-flex align-items-center flex-shrink-0">
+                <CalendarIcon size={17} />
+              </span>
+              <span className="fw-bold text-primary-custom" style={{ fontSize: '0.96rem' }}>
+                Workout Details
+              </span>
+              {!mobileDetailsOpen && (
+                <span className="badge bg-emerald-subtle text-emerald fw-semibold text-truncate" style={{ maxWidth: 165, fontSize: '0.72rem' }}>
+                  {name.trim() ? `${name.trim()} · ${type}` : `${type} · ${duration || 0}m`}
+                </span>
+              )}
+            </div>
+            <ChevronDownIcon size={18} className={`mobile-accordion-chevron ${mobileDetailsOpen ? 'open' : ''}`} />
+          </button>
+
+          <div className={`row g-3 mb-3 mb-md-4 ${mobileDetailsOpen ? 'd-flex' : 'd-none d-md-flex'}`}>
             {/* Workout Name */}
             <div className="col-12 col-md-6">
               <label className="form-label" htmlFor="workoutName">
@@ -664,13 +904,18 @@ const WorkoutForm = () => {
           {/* Exercises Section */}
           <div className="pt-3 border-top">
             <div className="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-3">
-              <div>
-                <h5 className="fw-bold text-primary-custom mb-0">Exercises & Sets</h5>
-                <span className="text-muted small">
-                  {fieldLabels.sectionDesc}
+              <div className="d-flex align-items-start gap-2">
+                <span className="text-emerald d-inline-flex d-md-none align-items-center mt-0.5 flex-shrink-0">
+                  <DumbbellIcon size={18} />
                 </span>
+                <div>
+                  <h5 className="fw-bold text-primary-custom mb-0">Exercises & Sets</h5>
+                  <span className="text-muted small">
+                    {fieldLabels.sectionDesc}
+                  </span>
+                </div>
               </div>
-              <div className="d-flex align-items-center gap-2">
+              <div className="d-none d-md-flex align-items-center gap-2">
                 {!isWeightHidden && calculatedTotalVolume > 0 && (
                   <span className="badge bg-light text-success border py-2 px-3 fw-semibold">
                     Estimated Volume: {calculatedTotalVolume.toLocaleString()} kg
@@ -687,12 +932,33 @@ const WorkoutForm = () => {
               </div>
             </div>
 
+            {/* Mobile Primary + Add Exercise Button */}
+            <div className="d-md-none mb-3">
+              <button
+                type="button"
+                onClick={handleMobileAddExercise}
+                className="btn btn-primary-green w-100 py-2.5 fw-semibold d-flex align-items-center justify-content-center gap-1.5"
+              >
+                <PlusIcon size={18} />
+                <span>Add Exercise</span>
+              </button>
+            </div>
+
+            {/* Mobile Empty Prompt when all placeholder rows are blank and not currently editing */}
+            {exercises.length > 0 &&
+              exercises.every((ex) => !(ex.name || '').trim()) &&
+              mobileEditingIndex === null && (
+                <div className="d-md-none p-3 bg-light-section rounded-3 text-center text-muted small mb-2 border">
+                  Tap <strong>+ Add Exercise</strong> above to add your movements, or save directly for continuous cardio.
+                </div>
+              )}
+
             {exercises.length === 0 ? (
               <div className="p-4 bg-light rounded-3 text-center text-muted mb-3">
                 No exercises added yet. Click <strong>"Add Exercise"</strong> to log sets and movements, or leave empty for pure continuous cardio sessions.
               </div>
             ) : (
-              <div className="d-flex flex-column gap-3 mb-3">
+              <div className="d-flex flex-column gap-2.5 gap-md-3 mb-3">
                 {exercises.map((ex, index) => {
                   const subVolume =
                     (Number(ex.sets) || 0) *
@@ -702,28 +968,131 @@ const WorkoutForm = () => {
                   const isDropdownOpen = activeDropdownIndex === index;
                   const query = ex.name || '';
                   const suggestions = getSuggestions(query, type);
+                  const hasName = Boolean(query.trim());
+                  const isMobileEditing = mobileEditingIndex === index;
+                  const summary = hasName ? getMobileExerciseSummary(ex) : null;
 
                   return (
-                    <div key={index} className="exercise-row-card position-relative">
-                      <div className="row g-2 align-items-end">
-                        {/* Exercise Name (Autocomplete enabled for all categories with Category-Strict Filtering) */}
-                        <div className={`col-12 ${isWeightHidden ? 'col-md-5' : 'col-md-5'} position-relative`}>
-                          <label className="form-label small mb-1 fw-semibold text-primary-custom">
-                            Exercise #{index + 1} Name
-                          </label>
-                          <div className="position-relative">
-                            <input
-                              type="text"
-                              className="form-control"
-                              placeholder={fieldLabels.placeholder}
-                              value={ex.name}
-                              onFocus={() => setActiveDropdownIndex(index)}
-                              onChange={(e) => {
-                                handleExerciseChange(index, 'name', e.target.value);
-                                setActiveDropdownIndex(index);
-                              }}
-                              autoComplete="off"
-                            />
+                    <React.Fragment key={index}>
+                      {/* Mobile Compact Summary Card (shown when not editing this row) */}
+                      {hasName && !isMobileEditing && (
+                        <div
+                          className={`d-md-none mobile-exercise-summary-card ${
+                            updatedRowIndex === index ? 'is-updated' : ''
+                          }`}
+                        >
+                          <div className="d-flex align-items-center gap-2.5 min-w-0 flex-grow-1">
+                            <span
+                              className="text-muted flex-shrink-0 d-inline-flex align-items-center"
+                              aria-hidden="true"
+                            >
+                              <svg width="14" height="16" viewBox="0 0 14 16" fill="currentColor">
+                                <circle cx="4" cy="3" r="1.4" />
+                                <circle cx="10" cy="3" r="1.4" />
+                                <circle cx="4" cy="8" r="1.4" />
+                                <circle cx="10" cy="8" r="1.4" />
+                                <circle cx="4" cy="13" r="1.4" />
+                                <circle cx="10" cy="13" r="1.4" />
+                              </svg>
+                            </span>
+                            <div className="min-w-0">
+                              <div className="d-flex align-items-center gap-1.5 flex-wrap">
+                                <span className="fw-bold text-primary-custom text-truncate" style={{ fontSize: '0.92rem' }}>
+                                  {ex.name}
+                                </span>
+                                {summary?.focusTag && (
+                                  <span
+                                    className="badge bg-emerald-subtle text-emerald rounded-pill fw-semibold"
+                                    style={{ fontSize: '0.66rem', padding: '0.18rem 0.45rem' }}
+                                  >
+                                    {summary.focusTag}
+                                  </span>
+                                )}
+                              </div>
+                              <div
+                                className={`mobile-exercise-metrics mt-0.5 ${
+                                  updatedRowIndex === index ? 'is-updated' : ''
+                                }`}
+                              >
+                                {summary?.metricsText}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="d-flex align-items-center gap-1 flex-shrink-0">
+                            <button
+                              type="button"
+                              className="mobile-exercise-action-btn edit-btn"
+                              onClick={() => handleMobileStartEdit(index)}
+                              title={`Edit ${ex.name}`}
+                              aria-label={`Edit ${ex.name}`}
+                            >
+                              <EditIcon size={16} />
+                            </button>
+                            <button
+                              type="button"
+                              className="mobile-exercise-action-btn delete-btn"
+                              onClick={() => setMobileDeleteTarget({ index, name: ex.name })}
+                              title={`Delete ${ex.name}`}
+                              aria-label={`Delete ${ex.name}`}
+                            >
+                              <TrashIcon size={16} />
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Full Row / Inline Mobile Editor */}
+                      <div
+                        className={`exercise-row-card position-relative ${
+                          isMobileEditing ? 'd-block mobile-editor-active animate-fade-in' : 'd-none d-md-block'
+                        }`}
+                      >
+                        {/* Mobile Inline Edit Header */}
+                        {isMobileEditing && (
+                          <div className="d-flex d-md-none align-items-center justify-content-between mb-2.5 pb-2 border-bottom">
+                            <span className="d-inline-flex align-items-center gap-1.5 fw-bold text-emerald small">
+                              <EditIcon size={15} />
+                              <span>{mobileEditSnapshot?.isNew ? 'Add Exercise' : 'Edit Exercise'}</span>
+                            </span>
+                            <button
+                              type="button"
+                              className="btn btn-outline-secondary btn-sm py-0.5 px-2.5"
+                              style={{ fontSize: '0.76rem' }}
+                              onClick={() => handleMobileCancelEdit(index)}
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        )}
+
+                        <div className="row g-2 align-items-end">
+                          {/* Exercise Name (Autocomplete enabled for all categories with Category-Strict Filtering) */}
+                          <div className={`col-12 ${isWeightHidden ? 'col-md-5' : 'col-md-5'} position-relative`}>
+                            <label className="form-label small mb-1 fw-semibold text-primary-custom">
+                              <span className="d-none d-md-inline">Exercise #{index + 1} Name</span>
+                              <span className="d-md-none">Exercise Name</span>
+                            </label>
+                            <div className="position-relative">
+                              <input
+                                ref={(el) => {
+                                  if (el) {
+                                    exNameInputRefs.current[index] = el;
+                                  } else {
+                                    delete exNameInputRefs.current[index];
+                                  }
+                                }}
+                                type="text"
+                                className="form-control"
+                                placeholder={fieldLabels.placeholder}
+                                value={ex.name}
+                                onFocus={() => setActiveDropdownIndex(index)}
+                                onChange={(e) => {
+                                  handleExerciseChange(index, 'name', e.target.value);
+                                  setActiveDropdownIndex(index);
+                                }}
+                                autoComplete="off"
+                              />
 
                             {/* Smart Autocomplete Dropdown Menu */}
                             {isDropdownOpen && (
@@ -814,7 +1183,10 @@ const WorkoutForm = () => {
 
                         {/* Sets / Rounds */}
                         <div className={`col-6 ${isWeightHidden ? 'col-md-3' : 'col-4 col-md-2'}`}>
-                          <label className="form-label small mb-1">{fieldLabels.sets}</label>
+                          <label className="form-label small mb-1 text-truncate d-block">
+                            <span className="d-none d-md-inline">{fieldLabels.sets}</span>
+                            <span className="d-md-none">{type === 'Sports' ? 'Rounds' : 'Sets'}</span>
+                          </label>
                           <input
                             type="number"
                             min="1"
@@ -828,7 +1200,12 @@ const WorkoutForm = () => {
 
                         {/* Reps / Hold Time */}
                         <div className={`col-6 ${isWeightHidden ? 'col-md-3' : 'col-4 col-md-2'}`}>
-                          <label className="form-label small mb-1">{fieldLabels.reps}</label>
+                          <label className="form-label small mb-1 text-truncate d-block">
+                            <span className="d-none d-md-inline">{fieldLabels.reps}</span>
+                            <span className="d-md-none">
+                              {type === 'Yoga' ? 'Hold (sec)' : type === 'Cardio' ? 'Min / Reps' : 'Reps'}
+                            </span>
+                          </label>
                           <input
                             type="number"
                             min="1"
@@ -843,7 +1220,10 @@ const WorkoutForm = () => {
                         {/* Weight (Hidden for Yoga & Cardio) */}
                         {!isWeightHidden && (
                           <div className="col-4 col-md-2">
-                            <label className="form-label small mb-1">{fieldLabels.weight}</label>
+                            <label className="form-label small mb-1 text-truncate d-block">
+                              <span className="d-none d-md-inline">{fieldLabels.weight}</span>
+                              <span className="d-md-none">{type === 'Strength' ? 'Weight (kg)' : 'Wt (kg)'}</span>
+                            </label>
                             <input
                               type="number"
                               min="0"
@@ -858,8 +1238,8 @@ const WorkoutForm = () => {
                           </div>
                         )}
 
-                        {/* Delete Row Action */}
-                        <div className={`col-12 col-md-1 d-flex justify-content-end align-items-center ${isWeightHidden ? 'pt-2 pt-md-0' : ''}`}>
+                        {/* Delete Row Action (Desktop; Mobile uses card trash button & confirmation) */}
+                        <div className={`col-12 col-md-1 d-none d-md-flex justify-content-end align-items-center ${isWeightHidden ? 'pt-2 pt-md-0' : ''}`}>
                           <button
                             type="button"
                             onClick={() => handleRemoveExercise(index)}
@@ -1008,7 +1388,22 @@ const WorkoutForm = () => {
                           </span>
                         </div>
                       )}
+
+                      {/* Mobile Inline Confirm Button */}
+                      {isMobileEditing && (
+                        <div className="d-md-none mt-3 pt-2 border-top">
+                          <button
+                            type="button"
+                            onClick={() => handleMobileSaveExercise(index)}
+                            className="btn btn-primary-green w-100 py-2 fw-semibold d-flex align-items-center justify-content-center gap-1.5"
+                          >
+                            <CheckIcon size={17} />
+                            <span>{mobileEditSnapshot?.isNew ? 'Save Exercise' : 'Update Exercise'}</span>
+                          </button>
+                        </div>
+                      )}
                     </div>
+                  </React.Fragment>
                   );
                 })}
               </div>
@@ -1017,31 +1412,54 @@ const WorkoutForm = () => {
             <button
               type="button"
               onClick={handleAddExercise}
-              className="btn btn-outline-secondary btn-sm w-100 py-2 border-dashed rounded-3"
+              className="btn btn-outline-secondary btn-sm w-100 py-2 border-dashed rounded-3 d-none d-md-flex align-items-center justify-content-center gap-1.5"
             >
               <PlusIcon size={16} />
               <span>+ Add Another Exercise Row</span>
             </button>
           </div>
 
-          {/* Notes & Reflections Section (placed at the end after exercises) */}
-          <div className="pt-4 border-top mt-4">
-            <div className="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-1 mb-2">
-              <label className="form-label fw-bold text-primary-custom mb-0" htmlFor="workoutNotes">
-                Notes & Reflections <span className="text-muted fw-normal small">(optional)</span>
-              </label>
-              <span className="text-muted smaller">
-                Personal records, session observations, or tactical reflections
-              </span>
+          {/* Notes & Reflections Section (placed at the end after exercises; collapsible on mobile) */}
+          <div ref={notesSectionRef} className="pt-3 pt-md-4 border-top mt-3 mt-md-4">
+            <button
+              type="button"
+              className="mobile-accordion-trigger d-md-none mb-2"
+              onClick={() => {
+                const next = !mobileNotesOpen;
+                setMobileNotesOpen(next);
+                if (next) setMobileStep(3);
+              }}
+              aria-expanded={mobileNotesOpen}
+            >
+              <div className="d-flex align-items-center gap-2 min-w-0">
+                <span className="text-emerald d-inline-flex align-items-center flex-shrink-0">
+                  <ClipboardIcon size={17} />
+                </span>
+                <span className="fw-bold text-primary-custom" style={{ fontSize: '0.96rem' }}>
+                  Notes &amp; Reflections <span className="text-muted fw-normal small">(Optional)</span>
+                </span>
+              </div>
+              <ChevronDownIcon size={18} className={`mobile-accordion-chevron ${mobileNotesOpen ? 'open' : ''}`} />
+            </button>
+
+            <div className={mobileNotesOpen ? 'd-block' : 'd-none d-md-block'}>
+              <div className="d-none d-md-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-1 mb-2">
+                <label className="form-label fw-bold text-primary-custom mb-0" htmlFor="workoutNotes">
+                  Notes & Reflections <span className="text-muted fw-normal small">(optional)</span>
+                </label>
+                <span className="text-muted smaller">
+                  Personal records, session observations, or tactical reflections
+                </span>
+              </div>
+              <textarea
+                id="workoutNotes"
+                rows="3"
+                className="form-control"
+                placeholder="How did you feel? Any personal records or areas to improve?"
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+              />
             </div>
-            <textarea
-              id="workoutNotes"
-              rows="3"
-              className="form-control"
-              placeholder="How did you feel? Any personal records or areas to improve?"
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-            />
           </div>
         </div>
 
@@ -1102,6 +1520,61 @@ const WorkoutForm = () => {
           </div>
         </div>
       </form>
+
+      {/* Mobile Delete Exercise Confirmation Modal */}
+      {mobileDeleteTarget &&
+        createPortal(
+          <div
+            className="fittrack-guide-modal-overlay"
+            style={{
+              position: 'fixed',
+              inset: 0,
+              backgroundColor: 'rgba(0, 0, 0, 0.72)',
+              backdropFilter: 'blur(4px)',
+              WebkitBackdropFilter: 'blur(4px)',
+              zIndex: 999999,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: '1rem',
+            }}
+            onClick={() => setMobileDeleteTarget(null)}
+          >
+            <div
+              className="card-fittrack p-4 text-center shadow-lg border"
+              style={{ maxWidth: '340px', width: '100%', borderRadius: '18px' }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="mobile-delete-icon-circle">
+                <TrashIcon size={22} />
+              </div>
+              <h5 className="fw-bold text-primary-custom mb-1">Delete Exercise?</h5>
+              <p className="text-muted small mb-4">
+                This will remove &ldquo;<strong className="text-primary-custom">{mobileDeleteTarget.name}</strong>&rdquo; from your workout.
+              </p>
+              <div className="d-flex gap-2">
+                <button
+                  type="button"
+                  className="btn btn-light border flex-fill fw-semibold"
+                  onClick={() => setMobileDeleteTarget(null)}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-danger flex-fill fw-semibold"
+                  onClick={() => {
+                    handleRemoveExercise(mobileDeleteTarget.index);
+                    setMobileDeleteTarget(null);
+                  }}
+                >
+                  Delete
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
 
       {/* Exercise Form & Posture Guide Modal (Rendered in Portal for true Viewport Centering) */}
       {selectedGuideExercise &&

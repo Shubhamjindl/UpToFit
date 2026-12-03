@@ -2358,3 +2358,165 @@ a {
 .p-4\.5 { padding: 1.125rem !important; }
 .mb-3\.5 { margin-bottom: 0.875rem !important; }
 
+/* Mobile Workout Form Stepper, Collapsible Sections & Inline Exercise Editor */
+.mobile-workout-stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 0.25rem 0.85rem;
+}
+
+.mobile-step-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.28rem;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.mobile-step-circle {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8rem;
+  font-weight: 700;
+  background-color: var(--bg-card);
+  color: var(--text-muted);
+  border: 1.5px solid var(--border-color);
+  transition: all 0.2s ease;
+}
+
+.mobile-step-btn.is-active .mobile-step-circle,
+.mobile-step-btn.is-done .mobile-step-circle {
+  background-color: var(--primary-green);
+  color: #ffffff;
+  border-color: var(--primary-green);
+  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.35);
+}
+
+.mobile-step-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.mobile-step-btn.is-active .mobile-step-label,
+.mobile-step-btn.is-done .mobile-step-label {
+  color: var(--primary-green);
+}
+
+.mobile-step-line {
+  flex: 1;
+  height: 2px;
+  background-color: var(--border-color);
+  margin: -1.15rem 0.5rem 0;
+  border-radius: 999px;
+  transition: background-color 0.2s ease;
+}
+
+.mobile-step-line.is-done {
+  background-color: var(--primary-green);
+}
+
+.mobile-accordion-trigger {
+  width: 100%;
+  background: transparent;
+  border: none;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.mobile-accordion-chevron {
+  color: var(--text-muted);
+  transition: transform 0.2s ease;
+  flex-shrink: 0;
+}
+
+.mobile-accordion-chevron.open {
+  transform: rotate(180deg);
+}
+
+.mobile-exercise-summary-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  background-color: var(--bg-section);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 0.78rem 0.85rem;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.mobile-exercise-summary-card.is-updated {
+  border-color: rgba(16, 185, 129, 0.5);
+}
+
+.mobile-exercise-metrics {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.mobile-exercise-metrics.is-updated {
+  color: #10b981;
+  font-weight: 600;
+}
+
+.mobile-exercise-action-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  background: transparent;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.mobile-exercise-action-btn.edit-btn {
+  color: var(--primary-green);
+}
+
+.mobile-exercise-action-btn.edit-btn:hover {
+  background-color: rgba(16, 185, 129, 0.12);
+}
+
+.mobile-exercise-action-btn.delete-btn {
+  color: #ef4444;
+}
+
+.mobile-exercise-action-btn.delete-btn:hover {
+  background-color: rgba(239, 68, 68, 0.12);
+}
+
+.exercise-row-card.mobile-editor-active {
+  border: 1.5px solid #10b981;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.12);
+}
+
+.mobile-delete-icon-circle {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background-color: rgba(239, 68, 68, 0.14);
+  color: #ef4444;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 0.75rem;
+}
+
