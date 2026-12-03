@@ -1360,21 +1360,6 @@ a {
   filter: contrast(1.06) brightness(0.98) saturate(1.05);
 }
 
-@media (max-width: 767.98px) {
-  .hero-graphic-wrap {
-    width: 68%;
-    max-width: 68%;
-    opacity: 0.36;
-  }
-
-  .hero-exercise-photo {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: 38% top;
-  }
-}
-
 .btn-hero-primary {
   background: linear-gradient(135deg, #10b981 0%, #059669 100%);
   color: #ffffff;
@@ -1657,42 +1642,44 @@ a {
     right: 0;
     top: 0;
     bottom: 0;
-    width: 60%;
+    width: 100%;
+    max-width: 100%;
     height: 100%;
     opacity: 0.78 !important;
     z-index: 1;
-    -webkit-mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.45) 28%, black 68%);
-    mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.45) 28%, black 68%);
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    -webkit-mask-image: linear-gradient(to right, transparent 0%, transparent 32%, rgba(0, 0, 0, 0.55) 54%, black 78%);
+    mask-image: linear-gradient(to right, transparent 0%, transparent 32%, rgba(0, 0, 0, 0.55) 54%, black 78%);
   }
 
   .hero-graphic-wrap::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background: linear-gradient(to right, rgba(246, 251, 248, 0.92) 0%, rgba(246, 251, 248, 0.55) 28%, transparent 62%),
-      linear-gradient(to top, rgba(237, 249, 242, 0.85) 0%, rgba(237, 249, 242, 0.32) 32%, transparent 58%);
+    content: none;
   }
 
   [data-theme="dark"] .hero-graphic-wrap {
-    opacity: 0.88 !important;
+    opacity: 0.96 !important;
   }
 
   [data-theme="dark"] .hero-graphic-wrap::after {
-    background: linear-gradient(to right, rgba(7, 33, 24, 0.95) 0%, rgba(6, 43, 30, 0.6) 28%, transparent 64%),
-      linear-gradient(to top, rgba(4, 31, 22, 0.88) 0%, rgba(4, 31, 22, 0.35) 34%, transparent 60%);
+    content: none;
   }
 
   .hero-exercise-photo {
-    object-position: 22% 14%;
-    transform: scale(1.65);
-    transform-origin: 18% 12%;
+    height: 100%;
+    width: auto;
+    max-width: none;
+    margin-right: -190px;
+    object-fit: contain;
+    object-position: right center;
+    transform: none;
     -webkit-mask-image: none;
     mask-image: none;
   }
 
   .hero-card-v2:hover .hero-exercise-photo {
-    transform: scale(1.69);
+    transform: scale(1.03);
   }
 
   .hero-content {

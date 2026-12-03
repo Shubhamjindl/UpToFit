@@ -335,7 +335,7 @@ const Workouts = () => {
               <div className="empty-banner-media">
                 <img
                   src="/workouts-empty.jpg"
-                  alt="Mountain runner at sunrise"
+                  alt="Heavy battle ropes on gym floor"
                   className="empty-banner-img"
                 />
                 <div className="empty-banner-fade" />

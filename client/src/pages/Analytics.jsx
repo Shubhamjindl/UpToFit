@@ -504,8 +504,8 @@ const Analytics = () => {
                 <div className="empty-banner-card">
                   <div className="empty-banner-media">
                     <img
-                      src="/empty-plates.jpg"
-                      alt="Stacked bumper gym weight plates"
+                      src="/empty-trends.jpg"
+                      alt="Runner silhouetted against mountain sunrise"
                       className="empty-banner-img"
                     />
                     <div className="empty-banner-fade" />
