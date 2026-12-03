@@ -240,24 +240,20 @@ const WorkoutModal = ({ workout, onClose }) => {
               </div>
             </div>
           )}
-        </div>
 
-        {/* Modal Footer */}
-        <div className={`modal-footer border-top px-3 py-2.5 px-md-4 py-md-3 bg-light-section d-flex ${isDemo ? 'justify-content-end' : 'justify-content-between'}`}>
+          {/* Edit Action (no footer box or duplicate Close button) */}
           {!isDemo && (
-            <Link
-              to={`/workouts/edit/${workout._id}`}
-              className="btn btn-outline-green btn-sm"
-              onClick={onClose}
-            >
-              <EditIcon size={16} />
-              <span>Edit Workout</span>
-            </Link>
+            <div className="mt-3 mt-md-4 pt-1">
+              <Link
+                to={`/workouts/edit/${workout._id}`}
+                className="btn btn-outline-green btn-sm d-inline-flex align-items-center gap-1.5"
+                onClick={onClose}
+              >
+                <EditIcon size={16} />
+                <span>Edit Workout</span>
+              </Link>
+            </div>
           )}
-
-          <button type="button" className="btn btn-secondary btn-sm rounded-3 px-3" onClick={onClose}>
-            Close
-          </button>
         </div>
       </div>
     </div>
