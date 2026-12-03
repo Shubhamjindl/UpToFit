@@ -326,83 +326,110 @@ const Analytics = () => {
                 </select>
               </div>
 
-              <div style={{ width: '100%', height: 240 }}>
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart
-                    data={freqChartData}
-                    margin={{ top: 20, right: 15, left: -5, bottom: 0 }}
-                    accessibilityLayer={false}
-                  >
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(148, 163, 184, 0.15)" />
-                    <XAxis dataKey="label" stroke="#94a3b8" fontSize={11} tickLine={false} />
-                    <YAxis
-                      stroke="#94a3b8"
-                      fontSize={11}
-                      tickLine={false}
-                      allowDecimals={false}
-                      domain={[0, (dataMax) => Math.max(8, Math.ceil((dataMax + 1) / 2) * 2)]}
-                    />
-                    <Tooltip
-                      isAnimationActive={false}
-                      animationDuration={0}
-                      cursor={{ fill: 'rgba(16, 185, 129, 0.08)' }}
-                      wrapperStyle={{ outline: 'none', pointerEvents: 'none' }}
-                      content={({ active, payload }) => {
-                        if (active && payload && payload.length) {
-                          const item = payload[0].payload;
-                          return (
-                            <div
-                              className="card-fittrack shadow-md small rounded-3"
-                              style={{ minWidth: 165, padding: '10px 14px' }}
-                            >
-                              <div className="fw-bold text-primary-custom mb-1">{item.tooltipTitle || item.label}</div>
-                              <div className="text-emerald fw-semibold">
-                                Workouts: {item.workouts}
-                              </div>
-                              {typeof item.totalDuration === 'number' && (
-                                <div className="text-muted smaller">
-                                  Duration: {item.totalDuration} mins
-                                </div>
-                              )}
-                            </div>
-                          );
-                        }
-                        return null;
-                      }}
-                    />
-                    <Bar
-                      dataKey="workouts"
-                      fill="#10b981"
-                      radius={[4, 4, 0, 0]}
-                      maxBarSize={42}
-                      activeBar={{ fill: '#34d399', stroke: '#6ee7b7', strokeWidth: 1.5 }}
+              <div style={{ width: '100%', minHeight: 240, height: (summary.totalWorkouts || 0) > 0 && freqChartData.some((item) => (item.workouts || 0) > 0) ? 240 : 'auto' }}>
+                {(summary.totalWorkouts || 0) > 0 && freqChartData.some((item) => (item.workouts || 0) > 0) ? (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart
+                      data={freqChartData}
+                      margin={{ top: 20, right: 15, left: -5, bottom: 0 }}
+                      accessibilityLayer={false}
                     >
-                      <LabelList
-                        dataKey="workouts"
-                        position="top"
-                        fill="var(--text-primary)"
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(148, 163, 184, 0.15)" />
+                      <XAxis dataKey="label" stroke="#94a3b8" fontSize={11} tickLine={false} />
+                      <YAxis
+                        stroke="#94a3b8"
                         fontSize={11}
-                        fontWeight={700}
-                        offset={5}
+                        tickLine={false}
+                        allowDecimals={false}
+                        domain={[0, (dataMax) => Math.max(8, Math.ceil((dataMax + 1) / 2) * 2)]}
                       />
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
+                      <Tooltip
+                        isAnimationActive={false}
+                        animationDuration={0}
+                        cursor={{ fill: 'rgba(16, 185, 129, 0.08)' }}
+                        wrapperStyle={{ outline: 'none', pointerEvents: 'none' }}
+                        content={({ active, payload }) => {
+                          if (active && payload && payload.length) {
+                            const item = payload[0].payload;
+                            return (
+                              <div
+                                className="card-fittrack shadow-md small rounded-3"
+                                style={{ minWidth: 165, padding: '10px 14px' }}
+                              >
+                                <div className="fw-bold text-primary-custom mb-1">{item.tooltipTitle || item.label}</div>
+                                <div className="text-emerald fw-semibold">
+                                  Workouts: {item.workouts}
+                                </div>
+                                {typeof item.totalDuration === 'number' && (
+                                  <div className="text-muted smaller">
+                                    Duration: {item.totalDuration} mins
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          }
+                          return null;
+                        }}
+                      />
+                      <Bar
+                        dataKey="workouts"
+                        fill="#10b981"
+                        radius={[4, 4, 0, 0]}
+                        maxBarSize={42}
+                        activeBar={{ fill: '#34d399', stroke: '#6ee7b7', strokeWidth: 1.5 }}
+                      >
+                        <LabelList
+                          dataKey="workouts"
+                          position="top"
+                          fill="var(--text-primary)"
+                          fontSize={11}
+                          fontWeight={700}
+                          offset={5}
+                        />
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                ) : (
+                  <div className="empty-banner-card">
+                    <div className="empty-banner-media">
+                      <img
+                        src="/empty-frequency.jpg"
+                        alt="Yoga mat, cork block, bottle and towel"
+                        className="empty-banner-img"
+                      />
+                      <div className="empty-banner-fade" />
+                    </div>
+                    <div className="empty-banner-body">
+                      <h5 className="empty-banner-title">No workout frequency yet!</h5>
+                      <p className="empty-banner-text">
+                        Log sessions across the week to track your consistency and workout cadence.
+                      </p>
+                      {!isDemo && (
+                        <Link to="/workouts/new" className="btn btn-primary-green empty-banner-cta">
+                          <PlusIcon size={17} />
+                          <span>Log a Workout</span>
+                        </Link>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
 
-            <div
-              className="smaller text-muted pt-3 mt-3 border-top d-flex align-items-center"
-              style={{ fontSize: '0.8rem', borderColor: 'var(--border-color)' }}
-            >
-              <span className="d-inline-flex align-items-center text-nowrap" style={{ gap: '0.5rem' }}>
-                <TrendingUpIcon size={13} className="text-muted flex-shrink-0" />
-                <span>
-                  <span className="text-muted">{currentFreq.avgLabel}&nbsp;</span>
-                  <strong className="text-primary-custom fw-bold">{freqAvg} workouts</strong>
+            {(summary.totalWorkouts || 0) > 0 && freqChartData.some((item) => (item.workouts || 0) > 0) && (
+              <div
+                className="smaller text-muted pt-3 mt-3 border-top d-flex align-items-center"
+                style={{ fontSize: '0.8rem', borderColor: 'var(--border-color)' }}
+              >
+                <span className="d-inline-flex align-items-center text-nowrap" style={{ gap: '0.5rem' }}>
+                  <TrendingUpIcon size={13} className="text-muted flex-shrink-0" />
+                  <span>
+                    <span className="text-muted">{currentFreq.avgLabel}&nbsp;</span>
+                    <strong className="text-primary-custom fw-bold">{freqAvg} workouts</strong>
+                  </span>
                 </span>
-              </span>
-            </div>
+              </div>
+            )}
           </div>
         </div>
 
@@ -423,7 +450,7 @@ const Analytics = () => {
               </div>
             </div>
 
-            <div style={{ width: '100%', height: 260 }}>
+            <div style={{ width: '100%', minHeight: 260, height: durationTrends.length > 0 ? 260 : 'auto' }}>
               {durationTrends.length > 0 ? (
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart
@@ -474,12 +501,27 @@ const Analytics = () => {
                   </AreaChart>
                 </ResponsiveContainer>
               ) : (
-                <div className="h-100 d-flex flex-column align-items-center justify-content-center text-center p-3">
-                  <div className="p-3 rounded-circle bg-secondary-subtle text-muted mb-2">
-                    <ClockIcon size={24} />
+                <div className="empty-banner-card">
+                  <div className="empty-banner-media">
+                    <img
+                      src="/empty-plates.jpg"
+                      alt="Stacked bumper gym weight plates"
+                      className="empty-banner-img"
+                    />
+                    <div className="empty-banner-fade" />
                   </div>
-                  <span className="fw-semibold text-primary-custom small mb-1">No duration trends yet</span>
-                  <span className="text-muted smaller">Log workout sessions with active duration to visualize trends</span>
+                  <div className="empty-banner-body">
+                    <h5 className="empty-banner-title">No duration trends yet!</h5>
+                    <p className="empty-banner-text">
+                      Log workout sessions with active duration to visualize session trends over time.
+                    </p>
+                    {!isDemo && (
+                      <Link to="/workouts/new" className="btn btn-primary-green empty-banner-cta">
+                        <PlusIcon size={17} />
+                        <span>Log a Workout</span>
+                      </Link>
+                    )}
+                  </div>
                 </div>
               )}
             </div>
@@ -701,8 +743,8 @@ const Analytics = () => {
                       <div className="empty-banner-card">
                         <div className="empty-banner-media">
                           <img
-                            src="/analytics-empty.jpg"
-                            alt="Yoga balance silhouette with progression chart"
+                            src="/empty-progression.jpg"
+                            alt="Runner silhouetted against mountain sunrise"
                             className="empty-banner-img"
                           />
                           <div className="empty-banner-fade" />
@@ -764,7 +806,7 @@ const Analytics = () => {
               </div>
 
               <div
-                style={{ width: '100%', height: 210, position: 'relative' }}
+                style={{ width: '100%', minHeight: 210, height: typeDistribution.length > 0 ? 210 : 'auto', position: 'relative' }}
                 onMouseMove={(e) => setPieCursor({ x: e.clientX, y: e.clientY })}
                 onMouseLeave={() => setHoveredPieIndex(null)}
               >
@@ -890,12 +932,27 @@ const Analytics = () => {
                     })(), document.body)}
                   </>
                 ) : (
-                  <div className="h-100 d-flex flex-column align-items-center justify-content-center text-center p-3">
-                    <div className="p-3 rounded-circle bg-secondary-subtle text-muted mb-2">
-                      <BarChartIcon size={24} />
+                  <div className="empty-banner-card">
+                    <div className="empty-banner-media">
+                      <img
+                        src="/empty-distribution.jpg"
+                        alt="Meditation silhouette facing mountain sunrise"
+                        className="empty-banner-img"
+                      />
+                      <div className="empty-banner-fade" />
                     </div>
-                    <span className="fw-semibold text-primary-custom small mb-1">No workout categories yet</span>
-                    <span className="text-muted smaller">Log different workout types to view category breakdown</span>
+                    <div className="empty-banner-body">
+                      <h5 className="empty-banner-title">No workout categories yet!</h5>
+                      <p className="empty-banner-text">
+                        Log different workout types to view your balanced category distribution.
+                      </p>
+                      {!isDemo && (
+                        <Link to="/workouts/new" className="btn btn-primary-green empty-banner-cta">
+                          <PlusIcon size={17} />
+                          <span>Log a Workout</span>
+                        </Link>
+                      )}
+                    </div>
                   </div>
                 )}
               </div>

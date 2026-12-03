@@ -324,8 +324,8 @@ const Dashboard = () => {
                 <div className="empty-banner-card">
                   <div className="empty-banner-media">
                     <img
-                      src="/dashboard-empty.jpg"
-                      alt="Barbell and UpToFit shaker bottle"
+                      src="/empty-plates.jpg"
+                      alt="Stacked bumper gym weight plates"
                       className="empty-banner-img"
                     />
                     <div className="empty-banner-fade" />
@@ -500,8 +500,8 @@ const Dashboard = () => {
             <div className="empty-banner-card">
               <div className="empty-banner-media">
                 <img
-                  src="/dashboard-empty.jpg"
-                  alt="Barbell and UpToFit shaker bottle"
+                  src="/empty-gloves.jpg"
+                  alt="Black and emerald boxing gloves in gym"
                   className="empty-banner-img"
                 />
                 <div className="empty-banner-fade" />

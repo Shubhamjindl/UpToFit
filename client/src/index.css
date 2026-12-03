@@ -2567,7 +2567,7 @@ a {
 .profile-mobile-footer-banner {
   border-radius: 16px;
   overflow: hidden;
-  border: 1px solid var(--border-color);
+  border: none;
   height: 92px;
   position: relative;
 }
@@ -2578,6 +2578,36 @@ a {
   object-fit: cover;
   object-position: center;
   display: block;
+}
+
+@media (min-width: 768px) {
+  .profile-mobile-footer-banner {
+    height: 170px;
+  }
+
+  .profile-mobile-footer-banner img {
+    object-position: center 68%;
+  }
+}
+
+.profile-mobile-footer-banner::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    rgba(248, 250, 252, 0.35) 0%,
+    rgba(248, 250, 252, 0) 45%
+  );
+}
+
+[data-theme="dark"] .profile-mobile-footer-banner::after {
+  background: linear-gradient(
+    to bottom,
+    rgba(15, 18, 21, 0.25) 0%,
+    rgba(15, 18, 21, 0) 40%
+  );
 }
 
 .dashboard-bottom-banner {
