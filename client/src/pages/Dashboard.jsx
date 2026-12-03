@@ -629,6 +629,16 @@ const Dashboard = () => {
         </div>
       </div>
 
+      {/* Desktop Panoramic Barbell Banner */}
+      {(stats?.totalWorkouts || 0) > 0 && (
+        <div className="d-none d-md-block dashboard-bottom-banner mt-4 mb-2">
+          <img
+            src="/dashboard-empty.jpg"
+            alt="Barbell plates and UpToFit bottle in gym"
+          />
+        </div>
+      )}
+
       {/* Workout Detail Modal */}
       {activeModalWorkout && (
         <WorkoutModal
