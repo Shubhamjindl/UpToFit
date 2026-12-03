@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import ReactDOM from 'react-dom';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { findPresetExercise } from '../data/exercises';
+import { getExerciseUnit, UNIT_META } from '../data/exercises';
 import {
   CloseIcon,
   CalendarIcon,
@@ -15,28 +15,12 @@ import {
 const API_URL = import.meta.env.VITE_API_URL || '/api';
 
 const getExerciseDisplay = (ex, workoutType = 'Strength') => {
-  const preset = findPresetExercise(ex?.name || '');
   const wType = workoutType || 'Strength';
   const hasWeight = (Number(ex?.weight) || 0) > 0;
-
-  const isCardioOrSports =
-    preset?.mode === 'cardio' ||
-    (!preset && (wType === 'Cardio' || wType === 'Sports'));
-
-  const isHold =
-    !isCardioOrSports &&
-    (preset?.mode === 'hold' || (!preset && wType === 'Yoga'));
-
-  const isTimed = isCardioOrSports || isHold;
-  const unit = isHold ? 'sec' : isCardioOrSports ? 'min' : 'reps';
-  const setsLabel =
-    wType === 'Sports'
-      ? Number(ex?.sets) === 1
-        ? 'round'
-        : 'rounds'
-      : Number(ex?.sets) === 1
-      ? 'set'
-      : 'sets';
+  const unitKey = getExerciseUnit(ex, wType);
+  const unit = UNIT_META[unitKey]?.display || unitKey;
+  const isTimed = ['sec', 'min'].includes(unitKey);
+  const setsLabel = Number(ex?.sets) === 1 ? 'set' : 'sets';
 
   let weightLabel = 'Bodyweight';
   let hideWeightOnMobile = false;

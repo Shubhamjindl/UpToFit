@@ -1106,3 +1106,95 @@ export const getPrimaryMuscleGroup = (ex, category = null) => {
   return null;
 };
 
+export const UNIT_OPTIONS_BY_CATEGORY = {
+  Strength: ['reps'],
+  Bodyweight: ['reps', 'sec'],
+  Yoga: ['sec', 'reps', 'cycles'],
+  Cardio: ['min', 'sec', 'reps'],
+  Sports: ['min', 'reps', 'sec', 'laps'],
+};
+
+export const DEFAULT_UNIT_BY_CATEGORY = {
+  Strength: 'reps',
+  Bodyweight: 'reps',
+  Yoga: 'sec',
+  Cardio: 'min',
+  Sports: 'min',
+};
+
+export const UNIT_META = {
+  reps: {
+    pill: 'Reps',
+    fieldLabel: 'Reps',
+    display: 'reps',
+    chartUnit: ' reps',
+    chartTitle: 'Max Reps',
+    chartSubtitle: 'Track endurance and repetition progress over time',
+  },
+  sec: {
+    pill: 'Sec',
+    fieldLabel: 'Hold Duration (sec)',
+    display: 'sec',
+    chartUnit: 's',
+    chartTitle: 'Hold Duration',
+    chartSubtitle: 'Track pose hold duration and stamina progression',
+  },
+  min: {
+    pill: 'Min',
+    fieldLabel: 'Duration (min)',
+    display: 'min',
+    chartUnit: ' min',
+    chartTitle: 'Duration',
+    chartSubtitle: 'Track session duration and stamina progression',
+  },
+  cycles: {
+    pill: 'Cycles',
+    fieldLabel: 'Cycles / Rounds',
+    display: 'cycles',
+    chartUnit: ' cycles',
+    chartTitle: 'Cycles',
+    chartSubtitle: 'Track flow cycles completed over time',
+  },
+  laps: {
+    pill: 'Laps',
+    fieldLabel: 'Laps / Meters',
+    display: 'laps',
+    chartUnit: ' laps',
+    chartTitle: 'Laps',
+    chartSubtitle: 'Track distance and lap progression over time',
+  },
+  'm / laps': {
+    pill: 'Laps',
+    fieldLabel: 'Laps / Meters',
+    display: 'm / laps',
+    chartUnit: ' m',
+    chartTitle: 'Distance / Laps',
+    chartSubtitle: 'Track distance and lap progression over time',
+  },
+};
+
+/**
+ * Resolve the canonical metric unit ('reps' | 'sec' | 'min' | 'cycles' | 'laps' | 'm / laps')
+ * Priority: explicit saved ex.unit -> preset exercise unit -> category default.
+ */
+export const getExerciseUnit = (ex, workoutType = 'Strength') => {
+  const wType = workoutType || 'Strength';
+  const explicit = typeof ex === 'string' ? '' : (ex?.unit || '').trim();
+  if (explicit && UNIT_META[explicit]) {
+    return explicit;
+  }
+
+  const exName = typeof ex === 'string' ? ex : (ex?.name || '').trim();
+  if (exName) {
+    const preset = findPresetExercise(exName, wType) || findPresetExercise(exName);
+    if (preset?.unit && preset.unit !== 'kg' && UNIT_META[preset.unit]) {
+      return preset.unit;
+    }
+    if (preset?.mode === 'hold') return 'sec';
+    if (preset?.mode === 'cardio') return 'min';
+    if (preset?.mode === 'weight' || preset?.mode === 'reps') return 'reps';
+  }
+
+  return DEFAULT_UNIT_BY_CATEGORY[wType] || 'reps';
+};
+

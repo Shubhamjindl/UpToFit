@@ -241,6 +241,8 @@ const getAnalytics = async (req, res) => {
               weight: Number(match.weight) || 0,
               reps: Number(match.reps) || 0,
               sets: Number(match.sets) || 0,
+              unit: match.unit || '',
+              workoutType: w.type || 'Strength',
               totalVolume: (match.sets || 0) * (match.reps || 0) * (match.weight || 0),
               workoutName: w.name,
             });

@@ -28,6 +28,12 @@ const exerciseSchema = new mongoose.Schema({
     trim: true,
     default: '',
   },
+  unit: {
+    type: String,
+    enum: ['', 'reps', 'sec', 'min', 'cycles', 'laps', 'm / laps'],
+    trim: true,
+    default: '',
+  },
 });
 
 const workoutSchema = new mongoose.Schema(

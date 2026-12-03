@@ -22,6 +22,10 @@ import {
   searchExercises,
   findPresetExercise,
   getPrimaryMuscleGroup,
+  UNIT_OPTIONS_BY_CATEGORY,
+  DEFAULT_UNIT_BY_CATEGORY,
+  UNIT_META,
+  getExerciseUnit,
 } from '../data/exercises';
 
 // API base URL: local Vite proxy or deployed Render backend
@@ -81,7 +85,7 @@ const WorkoutForm = () => {
   const [duration, setDuration] = useState(45);
   const [notes, setNotes] = useState('');
   const [exercises, setExercises] = useState([
-    { name: '', sets: 3, reps: 10, weight: 0, muscleGroup: '' },
+    { name: '', sets: 3, reps: 10, weight: 0, muscleGroup: '', unit: 'reps' },
   ]);
   const [customExercises, setCustomExercises] = useState([]);
 
@@ -161,15 +165,23 @@ const WorkoutForm = () => {
                 if (!isPreset) {
                   const key = `${wCat}::${trimmed.toLowerCase()}`;
                   const tag = e.muscleGroup && allowedTags.includes(e.muscleGroup.trim()) ? e.muscleGroup.trim() : '';
+                  const allowedUnits = UNIT_OPTIONS_BY_CATEGORY[wCat] || ['reps'];
+                  const rawUnit = e.unit && UNIT_META[e.unit.trim()] ? e.unit.trim() : '';
+                  const rememberedUnit =
+                    rawUnit && allowedUnits.includes(rawUnit)
+                      ? rawUnit
+                      : DEFAULT_UNIT_BY_CATEGORY[wCat] || 'reps';
                   const existing = customMap.get(key);
-                  if (!existing || (!existing.muscleGroup && tag)) {
+                  if (!existing || (!existing.muscleGroup && tag) || (!existing.hasExplicitUnit && rawUnit)) {
                     customMap.set(key, {
                       id: `custom-${wCat}-${trimmed.toLowerCase()}`,
                       name: trimmed,
                       category: wCat,
                       categoryLabel: 'Custom',
                       muscles: tag,
-                      muscleGroup: tag,
+                      muscleGroup: tag || existing?.muscleGroup || '',
+                      unit: rawUnit ? rememberedUnit : existing?.unit || rememberedUnit,
+                      hasExplicitUnit: Boolean(rawUnit || existing?.hasExplicitUnit),
                       isCustom: true,
                       defaultSets: e.sets || 3,
                       defaultReps: e.reps || (wCat === 'Yoga' ? 45 : 10),
@@ -217,6 +229,7 @@ const WorkoutForm = () => {
         setNotes(w.notes || '');
 
         if (w.exercises && w.exercises.length > 0) {
+          const loadedType = w.type || 'Strength';
           setExercises(
             w.exercises.map((e) => ({
               name: e.name,
@@ -224,6 +237,7 @@ const WorkoutForm = () => {
               reps: e.reps,
               weight: e.weight,
               muscleGroup: e.muscleGroup || '',
+              unit: getExerciseUnit(e, loadedType),
             }))
           );
         } else {
@@ -251,6 +265,7 @@ const WorkoutForm = () => {
           reps: newType === 'Yoga' ? 45 : 10,
           weight: 0,
           muscleGroup: '',
+          unit: DEFAULT_UNIT_BY_CATEGORY[newType] || 'reps',
         },
       ]);
       setActiveDropdownIndex(null);
@@ -270,6 +285,7 @@ const WorkoutForm = () => {
         reps: type === 'Yoga' ? 45 : 10,
         weight: 0,
         muscleGroup: '',
+        unit: DEFAULT_UNIT_BY_CATEGORY[type] || 'reps',
       },
     ]);
   };
@@ -288,6 +304,7 @@ const WorkoutForm = () => {
         reps: type === 'Yoga' ? 45 : 10,
         weight: 0,
         muscleGroup: '',
+        unit: DEFAULT_UNIT_BY_CATEGORY[type] || 'reps',
       };
       setExercises((prev) => [...prev, newEx]);
       setMobileEditSnapshot({ index: nextIdx, data: { ...newEx }, isNew: true });
@@ -376,22 +393,10 @@ const WorkoutForm = () => {
     const repsVal = Number(ex.reps) || 0;
     const weightVal = Number(ex.weight) || 0;
 
-    const setsUnit =
-      type === 'Sports'
-        ? setsCount === 1
-          ? 'round'
-          : 'rounds'
-        : setsCount === 1
-        ? 'set'
-        : 'sets';
-
+    const setsUnit = setsCount === 1 ? 'set' : 'sets';
     const preset = findPresetExercise(ex.name || '', type);
-    const isCardioOrSports =
-      preset?.mode === 'cardio' || (!preset && (type === 'Cardio' || type === 'Sports'));
-    const isHold =
-      !isCardioOrSports && (preset?.mode === 'hold' || (!preset && type === 'Yoga'));
-
-    const metricUnit = isHold ? 'sec' : isCardioOrSports ? 'min' : 'reps';
+    const unitKey = getExerciseUnit(ex, type);
+    const metricUnit = UNIT_META[unitKey]?.display || unitKey;
     const weightPart = !isWeightHidden && weightVal > 0 ? ` × ${weightVal} kg` : '';
     const focusTag =
       (ex.muscleGroup || '').trim() ||
@@ -403,7 +408,7 @@ const WorkoutForm = () => {
     };
   };
 
-  // Change exercise field (auto-populates saved custom focus tag when typing a previously logged exercise)
+  // Change exercise field (auto-populates saved custom focus tag & unit when typing a previously logged exercise)
   const handleExerciseChange = (index, field, value) => {
     setExercises((prev) => {
       const next = [...prev];
@@ -414,15 +419,25 @@ const WorkoutForm = () => {
         const preset = findPresetExercise(trimmed, type);
         if (preset) {
           updated.muscleGroup = getPrimaryMuscleGroup({ name: preset.name }, type) || '';
+          updated.unit = getExerciseUnit({ name: preset.name }, type);
         } else {
           const savedCustom = customExercises.find(
             (ce) =>
               ce.name.toLowerCase() === trimmed.toLowerCase() &&
-              (ce.category || '').toLowerCase() === type.toLowerCase() &&
-              ce.muscleGroup
+              (ce.category || '').toLowerCase() === type.toLowerCase()
           );
           if (savedCustom) {
-            updated.muscleGroup = savedCustom.muscleGroup;
+            if (savedCustom.muscleGroup) {
+              updated.muscleGroup = savedCustom.muscleGroup;
+            }
+            if (savedCustom.unit) {
+              updated.unit = savedCustom.unit;
+            }
+          } else {
+            const allowedUnits = UNIT_OPTIONS_BY_CATEGORY[type] || ['reps'];
+            if (!updated.unit || !allowedUnits.includes(updated.unit)) {
+              updated.unit = DEFAULT_UNIT_BY_CATEGORY[type] || 'reps';
+            }
           }
         }
       }
@@ -456,6 +471,9 @@ const WorkoutForm = () => {
   // Select an exercise from Autocomplete (Presets or Custom)
   const handleSelectExercise = (index, selected) => {
     const primaryTag = selected.muscleGroup || (selected.muscles && !selected.isCustom ? selected.muscles.split(',')[0].trim() : '');
+    const selectedUnit = selected.isCustom
+      ? selected.unit || DEFAULT_UNIT_BY_CATEGORY[type] || 'reps'
+      : getExerciseUnit({ name: selected.name }, type);
     setExercises((prev) => {
       const next = [...prev];
       next[index] = {
@@ -465,6 +483,7 @@ const WorkoutForm = () => {
         reps: selected.defaultReps || (type === 'Yoga' ? 45 : 10),
         weight: selected.defaultWeight || 0,
         muscleGroup: primaryTag,
+        unit: selectedUnit,
       };
       return next;
     });
@@ -624,12 +643,14 @@ const WorkoutForm = () => {
 
     const validExercises = filledExercises.map((ex) => {
       const primaryMuscle = getPrimaryMuscleGroup(ex, type) || (ex.muscleGroup ? ex.muscleGroup.trim() : '');
+      const resolvedUnit = getExerciseUnit(ex, type);
       return {
         name: ex.name.trim(),
         sets: Number(ex.sets) > 0 ? Number(ex.sets) : 1,
         reps: Number(ex.reps) > 0 ? Number(ex.reps) : 1,
         weight: Number(ex.weight) >= 0 ? Number(ex.weight) : 0,
         muscleGroup: primaryMuscle,
+        unit: resolvedUnit,
       };
     });
 
@@ -1145,7 +1166,9 @@ const WorkoutForm = () => {
 
                         {/* Reps / Hold Time */}
                         <div className={isWeightHidden ? 'col-6 col-md-3' : 'col-4 col-md-2'}>
-                          <label className="form-label small mb-1">{fieldLabels.reps}</label>
+                          <label className="form-label small mb-1">
+                            {UNIT_META[getExerciseUnit(ex, type)]?.fieldLabel || fieldLabels.reps}
+                          </label>
                           <input
                             type="number"
                             min="1"
@@ -1247,71 +1270,102 @@ const WorkoutForm = () => {
                           );
                         }
 
-                        // Custom Exercise: Required Category-Specific 1-Tap Focus Pills (Auto-remembered once logged)
+                        // Custom Exercise: 1-Tap Unit Pills (for flexible categories) + Required Category-Specific Focus Pills (Auto-remembered once logged)
                         const categoryFocusTags = FOCUS_TAGS_BY_CATEGORY[type] || FOCUS_TAGS_BY_CATEGORY.Strength;
-                        const isRemembered = customExercises.some(
+                        const categoryUnitOptions = UNIT_OPTIONS_BY_CATEGORY[type] || ['reps'];
+                        const activeUnit = getExerciseUnit(ex, type);
+                        const savedCustomMatch = customExercises.find(
                           (ce) =>
                             ce.name.toLowerCase() === (ex.name || '').trim().toLowerCase() &&
-                            (ce.category || '').toLowerCase() === type.toLowerCase() &&
-                            ce.muscleGroup &&
-                            ce.muscleGroup === ex.muscleGroup
+                            (ce.category || '').toLowerCase() === type.toLowerCase()
+                        );
+                        const isRemembered = Boolean(
+                          savedCustomMatch?.muscleGroup &&
+                            savedCustomMatch.muscleGroup === ex.muscleGroup
+                        );
+                        const isUnitRemembered = Boolean(
+                          savedCustomMatch?.hasExplicitUnit &&
+                            savedCustomMatch.unit === activeUnit
                         );
                         const hasValidTag = Boolean(ex.muscleGroup && categoryFocusTags.includes(ex.muscleGroup));
                         return (
                           <div
-                            className="mt-2.5 pt-2 d-flex flex-wrap align-items-center gap-1.5 animate-fade-in position-relative"
+                            className="mt-2.5 pt-2 d-flex flex-column gap-2 animate-fade-in position-relative"
                             style={{ borderTop: '1px dashed var(--border-color)' }}
                           >
-                            <input
-                              ref={(el) => {
-                                if (el) {
-                                  focusAnchorRefs.current[index] = el;
-                                } else {
-                                  delete focusAnchorRefs.current[index];
-                                }
-                              }}
-                              type="text"
-                              required
-                              value={hasValidTag ? ex.muscleGroup : ''}
-                              onChange={() => {}}
-                              onInvalid={(e) => {
-                                e.target.setCustomValidity(
-                                  `Please select a Target Focus tag for "${(ex.name || '').trim()}".`
+                            {categoryUnitOptions.length > 1 && (
+                              <div className="d-flex flex-wrap align-items-center gap-1.5">
+                                <span className="smaller text-muted me-1 fw-medium" style={{ fontSize: '0.76rem' }}>
+                                  Unit{isUnitRemembered ? ' (remembered):' : ':'}
+                                </span>
+                                {categoryUnitOptions.map((u) => {
+                                  const isUnitSelected = activeUnit === u;
+                                  return (
+                                    <button
+                                      key={u}
+                                      type="button"
+                                      onClick={() => handleExerciseChange(index, 'unit', u)}
+                                      className={`target-tag-pill ${isUnitSelected ? 'active' : ''}`}
+                                    >
+                                      {isUnitSelected ? `✓ ${UNIT_META[u]?.pill || u}` : UNIT_META[u]?.pill || u}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            )}
+
+                            <div className="d-flex flex-wrap align-items-center gap-1.5 position-relative">
+                              <input
+                                ref={(el) => {
+                                  if (el) {
+                                    focusAnchorRefs.current[index] = el;
+                                  } else {
+                                    delete focusAnchorRefs.current[index];
+                                  }
+                                }}
+                                type="text"
+                                required
+                                value={hasValidTag ? ex.muscleGroup : ''}
+                                onChange={() => {}}
+                                onInvalid={(e) => {
+                                  e.target.setCustomValidity(
+                                    `Please select a Target Focus tag for "${(ex.name || '').trim()}".`
+                                  );
+                                }}
+                                tabIndex={-1}
+                                aria-hidden="true"
+                                style={{
+                                  position: 'absolute',
+                                  top: '4px',
+                                  left: '4px',
+                                  width: '110px',
+                                  height: '20px',
+                                  opacity: 0,
+                                  pointerEvents: 'none',
+                                  border: 0,
+                                  padding: 0,
+                                  margin: 0,
+                                  outline: 'none',
+                                }}
+                              />
+                              <span className="smaller text-muted me-1 fw-medium" style={{ fontSize: '0.76rem' }}>
+                                Target Focus <span className="text-danger">*</span>
+                                {isRemembered ? ' (remembered):' : ':'}
+                              </span>
+                              {categoryFocusTags.map((tag) => {
+                                const isSelected = ex.muscleGroup === tag;
+                                return (
+                                  <button
+                                    key={tag}
+                                    type="button"
+                                    onClick={() => handleExerciseChange(index, 'muscleGroup', tag)}
+                                    className={`target-tag-pill ${isSelected ? 'active' : ''}`}
+                                  >
+                                    {isSelected ? `✓ ${tag}` : tag}
+                                  </button>
                                 );
-                              }}
-                              tabIndex={-1}
-                              aria-hidden="true"
-                              style={{
-                                position: 'absolute',
-                                top: '10px',
-                                left: '4px',
-                                width: '110px',
-                                height: '20px',
-                                opacity: 0,
-                                pointerEvents: 'none',
-                                border: 0,
-                                padding: 0,
-                                margin: 0,
-                                outline: 'none',
-                              }}
-                            />
-                            <span className="smaller text-muted me-1 fw-medium" style={{ fontSize: '0.76rem' }}>
-                              Target Focus <span className="text-danger">*</span>
-                              {isRemembered ? ' (remembered):' : ':'}
-                            </span>
-                            {categoryFocusTags.map((tag) => {
-                              const isSelected = ex.muscleGroup === tag;
-                              return (
-                                <button
-                                  key={tag}
-                                  type="button"
-                                  onClick={() => handleExerciseChange(index, 'muscleGroup', tag)}
-                                  className={`target-tag-pill ${isSelected ? 'active' : ''}`}
-                                >
-                                  {isSelected ? `✓ ${tag}` : tag}
-                                </button>
-                              );
-                            })}
+                              })}
+                            </div>
                           </div>
                         );
                       })()}

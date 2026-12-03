@@ -17,7 +17,7 @@ import {
 } from 'recharts';
 import { useAuth } from '../context/AuthContext';
 import StatCard from '../components/StatCard';
-import { EXERCISE_DATABASE } from '../data/exercises';
+import { getExerciseUnit, UNIT_META } from '../data/exercises';
 import {
   BarChartIcon,
   ClockIcon,
@@ -486,21 +486,17 @@ const Analytics = () => {
 
       {/* Row 2: 2 Big Charts Side by Side (50% / 50%) */}
       <div className={`row g-3 g-md-4 mb-4 ${mobileTab === 'progress' || mobileTab === 'distribution' ? '' : 'd-none d-md-flex'}`}>
-        {/* Chart 3: Adaptive Exercise Progression (Weight / Reps / Hold Time) */}
+        {/* Chart 3: Adaptive Exercise Progression (Weight / Reps / Hold / Duration / Cycles / Laps) */}
         {(() => {
           const hasWeight = exerciseProgress.some((p) => (Number(p.weight) || 0) > 0);
-          const matchedPreset = selectedExercise
-            ? EXERCISE_DATABASE.find(
-                (e) => e.name.toLowerCase() === selectedExercise.toLowerCase()
-              )
-            : null;
-
-          const isHoldExercise =
-            !hasWeight &&
-            (matchedPreset?.mode === 'hold' ||
-              matchedPreset?.category === 'Yoga' ||
-              (Array.isArray(matchedPreset?.category) && matchedPreset.category.includes('Yoga')) ||
-              (selectedExercise && /(plank|hold|yoga|asana|stretch|surya)/i.test(selectedExercise)));
+          const latestPoint = [...exerciseProgress].reverse().find((p) => p.unit) ||
+            exerciseProgress[exerciseProgress.length - 1];
+          const resolvedUnit = getExerciseUnit(
+            { name: selectedExercise, unit: latestPoint?.unit || '' },
+            latestPoint?.workoutType || 'Strength'
+          );
+          const unitMeta = UNIT_META[resolvedUnit] || UNIT_META.reps;
+          const isTimedUnit = resolvedUnit === 'sec' || resolvedUnit === 'min';
 
           let chartTitle = 'Exercise Progression';
           let chartSubtitle = 'Track progressive overload & max weight over time';
@@ -518,22 +514,14 @@ const Analytics = () => {
             dataKey = 'weight';
             tooltipLabel = 'Max Weight';
             domain = ['dataMin - 5', 'dataMax + 5'];
-          } else if (isHoldExercise) {
-            chartTitle = 'Exercise Progression';
-            chartSubtitle = 'Track pose hold duration and stamina progression';
-            chartUnit = 's';
-            chartColor = '#8b5cf6';
-            dataKey = 'reps';
-            tooltipLabel = 'Hold Duration';
-            domain = [0, 'dataMax + 10'];
           } else {
             chartTitle = 'Exercise Progression';
-            chartSubtitle = 'Track endurance and repetition progress over time';
-            chartUnit = ' reps';
-            chartColor = '#10b981';
+            chartSubtitle = unitMeta.chartSubtitle;
+            chartUnit = unitMeta.chartUnit;
+            chartColor = isTimedUnit ? '#8b5cf6' : '#10b981';
             dataKey = 'reps';
-            tooltipLabel = 'Max Reps';
-            domain = [0, 'dataMax + 5'];
+            tooltipLabel = unitMeta.chartTitle;
+            domain = isTimedUnit ? [0, 'dataMax + 10'] : [0, 'dataMax + 5'];
           }
 
           // Filter out 0-weight entries when tracking weight progression so empty sets do not drag down the curve
@@ -571,7 +559,7 @@ const Analytics = () => {
                       >
                         {hasWeight ? (
                           <DumbbellIcon size={16} />
-                        ) : isHoldExercise ? (
+                        ) : isTimedUnit ? (
                           <ClockIcon size={16} />
                         ) : (
                           <ActivityIcon size={16} />
@@ -711,7 +699,7 @@ const Analytics = () => {
                         <div className="p-3 rounded-circle bg-secondary-subtle text-muted mb-2">
                           {hasWeight ? (
                             <DumbbellIcon size={24} />
-                          ) : isHoldExercise ? (
+                          ) : isTimedUnit ? (
                             <ClockIcon size={24} />
                           ) : (
                             <ActivityIcon size={24} />
