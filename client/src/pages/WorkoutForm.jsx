@@ -88,6 +88,7 @@ const WorkoutForm = () => {
     { name: '', sets: 3, reps: 10, weight: 0, muscleGroup: '', unit: 'reps' },
   ]);
   const [customExercises, setCustomExercises] = useState([]);
+  const [lockedUnits, setLockedUnits] = useState({});
 
   // Active autocomplete dropdown index & enlarged posture guide modal
   const [activeDropdownIndex, setActiveDropdownIndex] = useState(null);
@@ -154,6 +155,8 @@ const WorkoutForm = () => {
           const json = await res.json();
           const workoutsList = json.data || [];
           const customMap = new Map();
+          const lockedMap = {};
+          const lockedExplicit = {};
 
           workoutsList.forEach((w) => {
             const wCat = w.type || 'Strength';
@@ -161,12 +164,19 @@ const WorkoutForm = () => {
             (w.exercises || []).forEach((e) => {
               if (e.name) {
                 const trimmed = e.name.trim();
+                const key = `${wCat}::${trimmed.toLowerCase()}`;
+                const rawUnit = e.unit && UNIT_META[e.unit.trim()] ? e.unit.trim() : '';
+                const resolvedUnit = rawUnit || getExerciseUnit(e, wCat);
+
+                if (!lockedMap[key] || (!lockedExplicit[key] && rawUnit)) {
+                  lockedMap[key] = resolvedUnit;
+                  lockedExplicit[key] = Boolean(rawUnit);
+                }
+
                 const isPreset = Boolean(findPresetExercise(trimmed, wCat));
                 if (!isPreset) {
-                  const key = `${wCat}::${trimmed.toLowerCase()}`;
                   const tag = e.muscleGroup && allowedTags.includes(e.muscleGroup.trim()) ? e.muscleGroup.trim() : '';
                   const allowedUnits = UNIT_OPTIONS_BY_CATEGORY[wCat] || ['reps'];
-                  const rawUnit = e.unit && UNIT_META[e.unit.trim()] ? e.unit.trim() : '';
                   const rememberedUnit =
                     rawUnit && allowedUnits.includes(rawUnit)
                       ? rawUnit
@@ -194,6 +204,7 @@ const WorkoutForm = () => {
             });
           });
 
+          setLockedUnits(lockedMap);
           setCustomExercises(Array.from(customMap.values()));
         }
       } catch (err) {
@@ -408,18 +419,33 @@ const WorkoutForm = () => {
     };
   };
 
-  // Change exercise field (auto-populates saved custom focus tag & unit when typing a previously logged exercise)
+  // Change exercise field (auto-populates & locks unit when already logged in history)
   const handleExerciseChange = (index, field, value) => {
     setExercises((prev) => {
       const next = [...prev];
-      const updated = { ...next[index], [field]: value };
+      const currentRow = next[index];
+
+      if (field === 'unit') {
+        const trimmedName = (currentRow.name || '').trim();
+        const preset = trimmedName ? findPresetExercise(trimmedName, type) : null;
+        const lockKey = `${type}::${trimmedName.toLowerCase()}`;
+        const hasHistoryLock = Boolean(trimmedName && lockedUnits[lockKey]);
+        const isStrictPreset = Boolean(preset && !preset.selectableUnits?.length);
+        if (hasHistoryLock || isStrictPreset) {
+          return prev;
+        }
+      }
+
+      const updated = { ...currentRow, [field]: value };
 
       if (field === 'name') {
         const trimmed = (value || '').trim();
+        const lockKey = `${type}::${trimmed.toLowerCase()}`;
+        const historyLocked = trimmed ? lockedUnits[lockKey] || '' : '';
         const preset = findPresetExercise(trimmed, type);
         if (preset) {
           updated.muscleGroup = getPrimaryMuscleGroup({ name: preset.name }, type) || '';
-          updated.unit = getExerciseUnit({ name: preset.name }, type);
+          updated.unit = historyLocked || getExerciseUnit({ name: preset.name }, type);
         } else {
           const savedCustom = customExercises.find(
             (ce) =>
@@ -430,9 +456,9 @@ const WorkoutForm = () => {
             if (savedCustom.muscleGroup) {
               updated.muscleGroup = savedCustom.muscleGroup;
             }
-            if (savedCustom.unit) {
-              updated.unit = savedCustom.unit;
-            }
+            updated.unit = historyLocked || savedCustom.unit || DEFAULT_UNIT_BY_CATEGORY[type] || 'reps';
+          } else if (historyLocked) {
+            updated.unit = historyLocked;
           } else {
             const allowedUnits = UNIT_OPTIONS_BY_CATEGORY[type] || ['reps'];
             if (!updated.unit || !allowedUnits.includes(updated.unit)) {
@@ -471,9 +497,12 @@ const WorkoutForm = () => {
   // Select an exercise from Autocomplete (Presets or Custom)
   const handleSelectExercise = (index, selected) => {
     const primaryTag = selected.muscleGroup || (selected.muscles && !selected.isCustom ? selected.muscles.split(',')[0].trim() : '');
-    const selectedUnit = selected.isCustom
-      ? selected.unit || DEFAULT_UNIT_BY_CATEGORY[type] || 'reps'
-      : getExerciseUnit({ name: selected.name }, type);
+    const historyLocked = lockedUnits[`${type}::${(selected.name || '').trim().toLowerCase()}`];
+    const selectedUnit =
+      historyLocked ||
+      (selected.isCustom
+        ? selected.unit || DEFAULT_UNIT_BY_CATEGORY[type] || 'reps'
+        : getExerciseUnit({ name: selected.name }, type));
     setExercises((prev) => {
       const next = [...prev];
       next[index] = {
@@ -642,10 +671,12 @@ const WorkoutForm = () => {
     const filledExercises = exercises.filter((ex) => ex.name && ex.name.trim() !== '');
 
     const validExercises = filledExercises.map((ex) => {
+      const trimmedName = ex.name.trim();
       const primaryMuscle = getPrimaryMuscleGroup(ex, type) || (ex.muscleGroup ? ex.muscleGroup.trim() : '');
-      const resolvedUnit = getExerciseUnit(ex, type);
+      const lockKey = `${type}::${trimmedName.toLowerCase()}`;
+      const resolvedUnit = lockedUnits[lockKey] || getExerciseUnit(ex, type);
       return {
-        name: ex.name.trim(),
+        name: trimmedName,
         sets: Number(ex.sets) > 0 ? Number(ex.sets) : 1,
         reps: Number(ex.reps) > 0 ? Number(ex.reps) : 1,
         weight: Number(ex.weight) >= 0 ? Number(ex.weight) : 0,
@@ -1213,11 +1244,15 @@ const WorkoutForm = () => {
 
                       {/* Target Muscle Row across ALL Workout Categories */}
                       {ex.name && ex.name.trim() !== '' && (() => {
-                        const preset = findPresetExercise(ex.name, type);
+                        const trimmedExName = ex.name.trim();
+                        const preset = findPresetExercise(trimmedExName, type);
                         const categoryUnitOptions = UNIT_OPTIONS_BY_CATEGORY[type] || ['reps'];
-                        const activeUnit = getExerciseUnit(ex, type);
+                        const historyLockedUnit = lockedUnits[`${type}::${trimmedExName.toLowerCase()}`] || '';
+                        const activeUnit = historyLockedUnit || getExerciseUnit(ex, type);
                         if (preset && preset.muscles) {
                           const muscleTags = preset.muscles.split(',').map((m) => m.trim()).filter(Boolean);
+                          const flexiblePresetUnits = Array.isArray(preset.selectableUnits) ? preset.selectableUnits : null;
+                          const isPresetUnitLocked = !flexiblePresetUnits || Boolean(historyLockedUnit);
                           return (
                             <div
                               className="mt-2.5 pt-2 d-flex flex-column gap-2 animate-fade-in"
@@ -1271,13 +1306,76 @@ const WorkoutForm = () => {
                                 </div>
                               </div>
 
-                              {categoryUnitOptions.length > 1 && (
+                              {(flexiblePresetUnits || categoryUnitOptions.length > 1) && (
                                 <div className="d-flex flex-wrap align-items-center gap-1.5">
                                   <span className="smaller text-muted me-1 fw-medium" style={{ fontSize: '0.76rem' }}>
                                     Unit:
                                   </span>
-                                  {categoryUnitOptions.map((u) => {
-                                    const isUnitSelected = activeUnit === u || (activeUnit === 'm / laps' && u === 'laps');
+                                  {isPresetUnitLocked ? (
+                                    <span
+                                      className="target-tag-pill active d-inline-flex align-items-center gap-1"
+                                      style={{ cursor: 'default' }}
+                                      title="Unit is fixed once logged; create a new named exercise to track in another unit"
+                                    >
+                                      <LockIcon size={11} />
+                                      <span>{UNIT_META[activeUnit]?.pill || activeUnit} (Fixed)</span>
+                                    </span>
+                                  ) : (
+                                    flexiblePresetUnits.map((u) => {
+                                      const isUnitSelected = activeUnit === u;
+                                      return (
+                                        <button
+                                          key={u}
+                                          type="button"
+                                          onClick={() => handleExerciseChange(index, 'unit', u)}
+                                          className={`target-tag-pill ${isUnitSelected ? 'active' : ''}`}
+                                        >
+                                          {isUnitSelected ? `✓ ${UNIT_META[u]?.pill || u}` : UNIT_META[u]?.pill || u}
+                                        </button>
+                                      );
+                                    })
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        }
+
+                        // Custom Exercise: 1-Tap Unit Pills (locked permanently once logged) + Required Focus Pills
+                        const categoryFocusTags = FOCUS_TAGS_BY_CATEGORY[type] || FOCUS_TAGS_BY_CATEGORY.Strength;
+                        const savedCustomMatch = customExercises.find(
+                          (ce) =>
+                            ce.name.toLowerCase() === trimmedExName.toLowerCase() &&
+                            (ce.category || '').toLowerCase() === type.toLowerCase()
+                        );
+                        const isRemembered = Boolean(
+                          savedCustomMatch?.muscleGroup &&
+                            savedCustomMatch.muscleGroup === ex.muscleGroup
+                        );
+                        const isCustomUnitLocked = Boolean(historyLockedUnit);
+                        const hasValidTag = Boolean(ex.muscleGroup && categoryFocusTags.includes(ex.muscleGroup));
+                        return (
+                          <div
+                            className="mt-2.5 pt-2 d-flex flex-column gap-2 animate-fade-in position-relative"
+                            style={{ borderTop: '1px dashed var(--border-color)' }}
+                          >
+                            {categoryUnitOptions.length > 1 && (
+                              <div className="d-flex flex-wrap align-items-center gap-1.5">
+                                <span className="smaller text-muted me-1 fw-medium" style={{ fontSize: '0.76rem' }}>
+                                  Unit:
+                                </span>
+                                {isCustomUnitLocked ? (
+                                  <span
+                                    className="target-tag-pill active d-inline-flex align-items-center gap-1"
+                                    style={{ cursor: 'default' }}
+                                    title="Unit is fixed once logged; create a new named exercise to track in another unit"
+                                  >
+                                    <LockIcon size={11} />
+                                    <span>{UNIT_META[activeUnit]?.pill || activeUnit} (Fixed)</span>
+                                  </span>
+                                ) : (
+                                  categoryUnitOptions.map((u) => {
+                                    const isUnitSelected = activeUnit === u;
                                     return (
                                       <button
                                         key={u}
@@ -1288,52 +1386,8 @@ const WorkoutForm = () => {
                                         {isUnitSelected ? `✓ ${UNIT_META[u]?.pill || u}` : UNIT_META[u]?.pill || u}
                                       </button>
                                     );
-                                  })}
-                                </div>
-                              )}
-                            </div>
-                          );
-                        }
-
-                        // Custom Exercise: 1-Tap Unit Pills (for flexible categories) + Required Category-Specific Focus Pills (Auto-remembered once logged)
-                        const categoryFocusTags = FOCUS_TAGS_BY_CATEGORY[type] || FOCUS_TAGS_BY_CATEGORY.Strength;
-                        const savedCustomMatch = customExercises.find(
-                          (ce) =>
-                            ce.name.toLowerCase() === (ex.name || '').trim().toLowerCase() &&
-                            (ce.category || '').toLowerCase() === type.toLowerCase()
-                        );
-                        const isRemembered = Boolean(
-                          savedCustomMatch?.muscleGroup &&
-                            savedCustomMatch.muscleGroup === ex.muscleGroup
-                        );
-                        const isUnitRemembered = Boolean(
-                          savedCustomMatch?.hasExplicitUnit &&
-                            savedCustomMatch.unit === activeUnit
-                        );
-                        const hasValidTag = Boolean(ex.muscleGroup && categoryFocusTags.includes(ex.muscleGroup));
-                        return (
-                          <div
-                            className="mt-2.5 pt-2 d-flex flex-column gap-2 animate-fade-in position-relative"
-                            style={{ borderTop: '1px dashed var(--border-color)' }}
-                          >
-                            {categoryUnitOptions.length > 1 && (
-                              <div className="d-flex flex-wrap align-items-center gap-1.5">
-                                <span className="smaller text-muted me-1 fw-medium" style={{ fontSize: '0.76rem' }}>
-                                  Unit{isUnitRemembered ? ' (remembered):' : ':'}
-                                </span>
-                                {categoryUnitOptions.map((u) => {
-                                  const isUnitSelected = activeUnit === u;
-                                  return (
-                                    <button
-                                      key={u}
-                                      type="button"
-                                      onClick={() => handleExerciseChange(index, 'unit', u)}
-                                      className={`target-tag-pill ${isUnitSelected ? 'active' : ''}`}
-                                    >
-                                      {isUnitSelected ? `✓ ${UNIT_META[u]?.pill || u}` : UNIT_META[u]?.pill || u}
-                                    </button>
-                                  );
-                                })}
+                                  })
+                                )}
                               </div>
                             )}
 
