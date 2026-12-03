@@ -1708,15 +1708,15 @@ a {
   }
 
   .hero-exercise-photo {
-    object-position: 42% 14%;
-    transform: scale(1.72);
-    transform-origin: 46% 12%;
+    object-position: 22% 14%;
+    transform: scale(1.65);
+    transform-origin: 18% 12%;
     -webkit-mask-image: none;
     mask-image: none;
   }
 
   .hero-card-v2:hover .hero-exercise-photo {
-    transform: scale(1.76);
+    transform: scale(1.69);
   }
 
   .hero-content {
