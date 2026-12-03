@@ -1672,37 +1672,32 @@ a {
   }
 
   .hero-card-v2 {
-    display: flex;
-    flex-direction: column;
-    padding: 0 !important;
+    padding: 1rem 1.05rem !important;
     margin-bottom: 0.9rem !important;
   }
 
   .hero-graphic-wrap {
-    position: relative;
-    order: -1;
-    width: 100%;
-    height: 96px;
-    right: auto;
-    top: auto;
+    position: absolute;
+    right: 0;
+    top: 0;
     bottom: auto;
-    opacity: 1 !important;
+    width: 46%;
+    height: 78%;
+    opacity: 0.34 !important;
+    z-index: 1;
+  }
+
+  [data-theme="dark"] .hero-graphic-wrap {
+    opacity: 0.44 !important;
   }
 
   .hero-exercise-photo {
-    object-position: center 22%;
-    opacity: 0.92;
-    -webkit-mask-image: linear-gradient(to bottom, black 20%, rgba(0, 0, 0, 0.45) 68%, transparent 100%);
-    mask-image: linear-gradient(to bottom, black 20%, rgba(0, 0, 0, 0.45) 68%, transparent 100%);
-  }
-
-  [data-theme="dark"] .hero-exercise-photo {
-    opacity: 0.85;
+    object-position: 62% 18%;
+    -webkit-mask-image: radial-gradient(ellipse at top right, black 30%, transparent 78%);
+    mask-image: radial-gradient(ellipse at top right, black 30%, transparent 78%);
   }
 
   .hero-content {
-    padding: 0 1.05rem 1.05rem;
-    margin-top: -12px;
     max-width: 100%;
   }
 

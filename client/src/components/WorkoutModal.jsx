@@ -100,39 +100,39 @@ const WorkoutModal = ({ workout, onClose }) => {
         {/* Modal Body */}
         <div className="modal-body p-3 p-md-4">
           {/* Quick Metrics */}
-          <div className="row g-2 g-md-3 mb-3 mb-md-4">
+          <div className="row g-2.5 g-md-3 mb-3 mb-md-4">
             <div className="col-12 col-sm-4">
-              <div className="p-2.5 p-md-3 bg-light-section rounded-3 d-flex align-items-center gap-2.5 gap-md-3 h-100">
-                <div className="p-2 rounded bg-card-custom text-muted shadow-sm d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: 36, height: 36 }}>
-                  <CalendarIcon size={18} />
+              <div className="p-3 bg-light-section rounded-3 d-flex align-items-center gap-3 h-100">
+                <div className="p-2 rounded bg-card-custom text-muted shadow-sm d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: 42, height: 42 }}>
+                  <CalendarIcon size={20} />
                 </div>
                 <div className="min-w-0">
-                  <div className="smaller text-muted fw-semibold">Date</div>
-                  <div className="fw-bold text-primary-custom small">{formattedDate}</div>
+                  <div className="small text-muted fw-semibold">Date</div>
+                  <div className="fw-bold text-primary-custom" style={{ fontSize: '1.02rem' }}>{formattedDate}</div>
                 </div>
               </div>
             </div>
 
             <div className="col-6 col-sm-4">
-              <div className="p-2.5 p-md-3 bg-light-section rounded-3 d-flex align-items-center gap-2 gap-md-3 h-100">
-                <div className="p-2 rounded bg-card-custom text-emerald shadow-sm d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: 36, height: 36 }}>
-                  <ClockIcon size={18} />
+              <div className="p-3 bg-light-section rounded-3 d-flex align-items-center gap-2.5 gap-md-3 h-100">
+                <div className="p-2 rounded bg-card-custom text-emerald shadow-sm d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: 42, height: 42 }}>
+                  <ClockIcon size={20} />
                 </div>
                 <div className="min-w-0">
-                  <div className="smaller text-muted fw-semibold">Duration</div>
-                  <div className="fw-bold text-primary-custom small">{workout.duration} min</div>
+                  <div className="small text-muted fw-semibold">Duration</div>
+                  <div className="fw-bold text-primary-custom" style={{ fontSize: '1.02rem' }}>{workout.duration} min</div>
                 </div>
               </div>
             </div>
 
             <div className="col-6 col-sm-4">
-              <div className="p-2.5 p-md-3 bg-light-section rounded-3 d-flex align-items-center gap-2 gap-md-3 h-100">
-                <div className="p-2 rounded bg-card-custom text-sky shadow-sm d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: 36, height: 36 }}>
-                  <DumbbellIcon size={18} />
+              <div className="p-3 bg-light-section rounded-3 d-flex align-items-center gap-2.5 gap-md-3 h-100">
+                <div className="p-2 rounded bg-card-custom text-sky shadow-sm d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: 42, height: 42 }}>
+                  <DumbbellIcon size={20} />
                 </div>
                 <div className="min-w-0">
-                  <div className="smaller text-muted fw-semibold">Total Volume</div>
-                  <div className="fw-bold text-primary-custom small">{totalVolume.toLocaleString()} kg</div>
+                  <div className="small text-muted fw-semibold">Total Volume</div>
+                  <div className="fw-bold text-primary-custom" style={{ fontSize: '1.02rem' }}>{totalVolume.toLocaleString()} kg</div>
                 </div>
               </div>
             </div>
