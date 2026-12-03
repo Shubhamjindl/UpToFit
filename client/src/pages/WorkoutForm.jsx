@@ -919,9 +919,6 @@ const WorkoutForm = () => {
                   const hasName = Boolean(query.trim());
                   const isMobileEditing = mobileEditingIndex === index;
                   const summary = hasName ? getMobileExerciseSummary(ex) : null;
-                  const rowPreset = hasName ? findPresetExercise(query, type) : null;
-                  const isHoldRow = type === 'Yoga' || rowPreset?.mode === 'hold';
-                  const isCardioRow = type === 'Cardio' || rowPreset?.mode === 'cardio';
 
                   return (
                     <React.Fragment key={index}>
@@ -1134,10 +1131,7 @@ const WorkoutForm = () => {
 
                         {/* Sets / Rounds */}
                         <div className={isWeightHidden ? 'col-6 col-md-3' : 'col-4 col-md-2'}>
-                          <label className="form-label small mb-1 text-truncate d-block">
-                            <span className="d-none d-md-inline">{fieldLabels.sets}</span>
-                            <span className="d-md-none">{type === 'Sports' ? 'Rounds' : 'Sets'}</span>
-                          </label>
+                          <label className="form-label small mb-1">{fieldLabels.sets}</label>
                           <input
                             type="number"
                             min="1"
@@ -1151,20 +1145,7 @@ const WorkoutForm = () => {
 
                         {/* Reps / Hold Time */}
                         <div className={isWeightHidden ? 'col-6 col-md-3' : 'col-4 col-md-2'}>
-                          <label className="form-label small mb-1 text-truncate d-block">
-                            <span className="d-none d-md-inline">
-                              {isHoldRow ? 'Hold Duration (sec)' : fieldLabels.reps}
-                            </span>
-                            <span className="d-md-none">
-                              {isHoldRow
-                                ? 'Hold (sec)'
-                                : type === 'Bodyweight'
-                                ? 'Reps / Hold'
-                                : isCardioRow
-                                ? 'Min / Reps'
-                                : 'Reps'}
-                            </span>
-                          </label>
+                          <label className="form-label small mb-1">{fieldLabels.reps}</label>
                           <input
                             type="number"
                             min="1"
@@ -1179,10 +1160,7 @@ const WorkoutForm = () => {
                         {/* Weight (Hidden for Yoga & Cardio) */}
                         {!isWeightHidden && (
                           <div className="col-4 col-md-2">
-                            <label className="form-label small mb-1 text-truncate d-block">
-                              <span className="d-none d-md-inline">{fieldLabels.weight}</span>
-                              <span className="d-md-none">{type === 'Strength' ? 'Weight (kg)' : 'Wt (kg)'}</span>
-                            </label>
+                            <label className="form-label small mb-1">{fieldLabels.weight}</label>
                             <input
                               type="number"
                               min="0"
