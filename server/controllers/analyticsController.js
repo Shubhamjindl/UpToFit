@@ -130,19 +130,7 @@ const getAnalytics = async (req, res) => {
       type: w.type,
     }));
 
-    // 2. Workout Type Distribution (Normalized into 6 Core Groups: Strength, Bodyweight, Cardio, Yoga, Sports, Hybrid)
-    const normalizeCategory = (rawType = '') => {
-      if (['Running', 'Cycling', 'HIIT', 'Cardio'].includes(rawType)) {
-        return 'Cardio';
-      }
-      if (rawType === 'Strength') return 'Strength';
-      if (rawType === 'Bodyweight') return 'Bodyweight';
-      if (rawType === 'Yoga') return 'Yoga';
-      if (rawType === 'Sports') return 'Sports';
-      if (rawType === 'Hybrid') return 'Hybrid';
-      return 'Hybrid';
-    };
-
+    // 2. Workout Type Distribution (5 Core Categories: Strength, Bodyweight, Cardio, Yoga, Sports)
     const typeCountMap = {};
     const typeExercisesMap = {};
     let totalWorkoutsCount = workouts.length;
@@ -156,7 +144,7 @@ const getAnalytics = async (req, res) => {
 
     workouts.forEach((w) => {
       totalDurationSum += w.duration || 0;
-      const normalizedCat = normalizeCategory(w.type);
+      const normalizedCat = w.type || 'Strength';
       typeCountMap[normalizedCat] = (typeCountMap[normalizedCat] || 0) + 1;
       if (!typeExercisesMap[normalizedCat]) {
         typeExercisesMap[normalizedCat] = {};

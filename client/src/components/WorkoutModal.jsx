@@ -11,36 +11,23 @@ import {
   EditIcon,
 } from './Icons';
 
-const CARDIO_SPORTS_REGEX =
-  /\b(run|running|jog|jogging|sprint|treadmill|cycl|cycling|bike|biking|swim|swimming|jump rope|skipping|burpee|football|soccer|cricket|badminton|tennis|basketball|boxing|climb|climber|rowing|row|hiit|elliptical|stair)\b/i;
-const HOLD_REGEX =
-  /\b(plank|hold|yoga|asana|stretch|stretching|surya|namaskar|downward|cobra|warrior|child|meditat|savasana|bridge pose|tree pose)\b/i;
-
-/**
- * Determine how an exercise's reps/duration and weight fields should render
- * based on preset metadata, exercise name, and parent workout type.
- */
 const getExerciseDisplay = (ex, workoutType = 'Strength') => {
   const preset = findPresetExercise(ex?.name || '');
   const wType = workoutType || 'Strength';
-  const name = ex?.name || '';
   const hasWeight = (Number(ex?.weight) || 0) > 0;
 
   const isCardioOrSports =
     preset?.mode === 'cardio' ||
-    (!preset &&
-      (['Cardio', 'Running', 'Cycling', 'HIIT', 'Sports'].includes(wType) ||
-        CARDIO_SPORTS_REGEX.test(name)));
+    (!preset && (wType === 'Cardio' || wType === 'Sports'));
 
   const isHold =
     !isCardioOrSports &&
-    (preset?.mode === 'hold' ||
-      (!preset && (wType === 'Yoga' || HOLD_REGEX.test(name))));
+    (preset?.mode === 'hold' || (!preset && wType === 'Yoga'));
 
   const isTimed = isCardioOrSports || isHold;
   const unit = isHold ? 'sec' : isCardioOrSports ? 'min' : 'reps';
   const setsLabel =
-    wType === 'Sports' || (wType === 'Hybrid' && isCardioOrSports)
+    wType === 'Sports'
       ? Number(ex?.sets) === 1
         ? 'round'
         : 'rounds'
@@ -135,8 +122,8 @@ const WorkoutModal = ({ workout, onClose }) => {
         {/* Modal Header */}
         <div className="modal-header border-bottom px-3 py-3 px-md-4 bg-light-section position-relative d-flex align-items-center pe-5">
           <div className="d-flex align-items-center gap-2 pe-3 me-auto min-w-0">
-            <span className={`badge-type badge-type-${workout.type || 'Other'} flex-shrink-0`}>
-              {workout.type === 'Other' ? 'Hybrid' : (workout.type || 'Strength')}
+            <span className={`badge-type badge-type-${workout.type || 'Strength'} flex-shrink-0`}>
+              {workout.type || 'Strength'}
             </span>
             <h5 className="modal-title fw-bold text-primary-custom mb-0 text-truncate">{workout.name}</h5>
           </div>

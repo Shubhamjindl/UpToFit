@@ -26,13 +26,18 @@ const API_URL = import.meta.env.VITE_API_URL || '/api';
 const WORKOUT_TYPES = [
   { value: 'Strength', label: 'Strength & Weights' },
   { value: 'Bodyweight', label: 'Bodyweight & Calisthenics' },
-  { value: 'Cardio', label: 'Cardio & Conditioning (Running, Cycling, HIIT)' },
   { value: 'Yoga', label: 'Yoga & Flexibility' },
-  { value: 'Sports', label: 'Sports & Athletics (Football, Cricket, Badminton)' },
-  { value: 'Hybrid', label: 'Hybrid & Mixed Training' },
+  { value: 'Cardio', label: 'Cardio & Conditioning' },
+  { value: 'Sports', label: 'Sports & Athletics' },
 ];
 
-const TARGET_MUSCLE_TAGS = ['Chest', 'Back', 'Legs', 'Shoulders', 'Arms', 'Core', 'Full Body'];
+const FOCUS_TAGS_BY_CATEGORY = {
+  Strength: ['Chest', 'Back', 'Legs', 'Shoulders', 'Arms', 'Core', 'Full Body'],
+  Bodyweight: ['Core', 'Arms', 'Chest', 'Back', 'Legs', 'Full Body'],
+  Yoga: ['Spine & Mobility', 'Flexibility', 'Balance & Stability', 'Core & Alignment', 'Restoration & Recovery'],
+  Cardio: ['Legs & Endurance', 'Core & Stamina', 'Full Body Conditioning'],
+  Sports: ['Legs & Speed', 'Shoulders & Power', 'Core & Agility', 'Full Body Conditioning', 'Back & Stamina'],
+};
 
 const getTodayDateString = () => {
   const d = new Date();
@@ -120,24 +125,31 @@ const WorkoutForm = () => {
           const customMap = new Map();
 
           workoutsList.forEach((w) => {
+            const wCat = w.type || 'Strength';
+            const allowedTags = FOCUS_TAGS_BY_CATEGORY[wCat] || FOCUS_TAGS_BY_CATEGORY.Strength;
             (w.exercises || []).forEach((e) => {
               if (e.name) {
                 const trimmed = e.name.trim();
                 const isPreset = Boolean(findPresetExercise(trimmed));
-                if (!isPreset && !customMap.has(trimmed.toLowerCase())) {
-                  customMap.set(trimmed.toLowerCase(), {
-                    id: `custom-${trimmed.toLowerCase()}`,
-                    name: trimmed,
-                    category: w.type || 'Strength',
-                    categoryLabel: 'Custom',
-                    muscles: e.muscleGroup || '',
-                    muscleGroup: e.muscleGroup || '',
-                    isCustom: true,
-                    defaultSets: e.sets || 3,
-                    defaultReps: e.reps || 10,
-                    defaultWeight: e.weight || 0,
-                    svg: `<svg viewBox="0 0 64 64" class="w-10 h-10 text-emerald-500" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="32" cy="32" r="14" stroke="#10b981" stroke-dasharray="4 2"/><path d="M32 24v16M24 32h16" stroke="#10b981" stroke-width="3"/></svg>`,
-                  });
+                if (!isPreset) {
+                  const key = `${wCat}::${trimmed.toLowerCase()}`;
+                  const tag = e.muscleGroup && allowedTags.includes(e.muscleGroup.trim()) ? e.muscleGroup.trim() : '';
+                  const existing = customMap.get(key);
+                  if (!existing || (!existing.muscleGroup && tag)) {
+                    customMap.set(key, {
+                      id: `custom-${wCat}-${trimmed.toLowerCase()}`,
+                      name: trimmed,
+                      category: wCat,
+                      categoryLabel: 'Custom',
+                      muscles: tag,
+                      muscleGroup: tag,
+                      isCustom: true,
+                      defaultSets: e.sets || 3,
+                      defaultReps: e.reps || (wCat === 'Yoga' ? 45 : 10),
+                      defaultWeight: e.weight || 0,
+                      svg: `<svg viewBox="0 0 64 64" class="w-10 h-10 text-emerald-500" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="32" cy="32" r="14" stroke="#10b981" stroke-dasharray="4 2"/><path d="M32 24v16M24 32h16" stroke="#10b981" stroke-width="3"/></svg>`,
+                    });
+                  }
                 }
               }
             });
@@ -237,18 +249,36 @@ const WorkoutForm = () => {
     setExercises((prev) => prev.filter((_, idx) => idx !== index));
   };
 
-  // Change exercise field
+  // Change exercise field (auto-populates saved custom focus tag when typing a previously logged exercise)
   const handleExerciseChange = (index, field, value) => {
     setExercises((prev) => {
       const next = [...prev];
-      next[index] = { ...next[index], [field]: value };
+      const updated = { ...next[index], [field]: value };
+
+      if (field === 'name') {
+        const trimmed = (value || '').trim();
+        const preset = findPresetExercise(trimmed);
+        if (preset) {
+          updated.muscleGroup = getPrimaryMuscleGroup({ name: preset.name }) || '';
+        } else {
+          const savedCustom = customExercises.find(
+            (ce) =>
+              ce.name.toLowerCase() === trimmed.toLowerCase() &&
+              (ce.category || '').toLowerCase() === type.toLowerCase() &&
+              ce.muscleGroup
+          );
+          if (savedCustom) {
+            updated.muscleGroup = savedCustom.muscleGroup;
+          }
+        }
+      }
+
+      next[index] = updated;
       return next;
     });
   };
 
-  // Dynamic Autocomplete suggestions (Presets + Saved Custom Exercises)
-  // When search query is empty: Curated presets with postures on top.
-  // When user is typing a query: Matched custom exercises on top for fast 1-tap select.
+  // Dynamic Autocomplete suggestions (Presets + Saved Custom Exercises for this category)
   const getSuggestions = (query, currentType) => {
     const q = (query || '').trim().toLowerCase();
     const presets = q
@@ -256,11 +286,8 @@ const WorkoutForm = () => {
       : getExercisesByCategory(currentType);
 
     const matchedCustom = customExercises.filter((ce) => {
-      if (currentType !== 'Other' && currentType !== 'Hybrid') {
-        const ceCat = (ce.category || 'Strength').toLowerCase();
-        let targetNorm = currentType.toLowerCase();
-        if (['running', 'cycling', 'hiit'].includes(targetNorm)) targetNorm = 'cardio';
-        if (ceCat !== targetNorm && ceCat !== currentType.toLowerCase()) return false;
+      if ((ce.category || 'Strength').toLowerCase() !== currentType.toLowerCase()) {
+        return false;
       }
       if (!q) return true;
       return (
@@ -315,7 +342,7 @@ const WorkoutForm = () => {
   };
 
   // Determine if weight is hidden based on workout category
-  const isWeightHidden = ['Yoga', 'Cardio', 'Running', 'Cycling', 'HIIT'].includes(type);
+  const isWeightHidden = ['Yoga', 'Cardio'].includes(type);
 
   // Dynamic field labels & placeholders based on workout category
   const getFieldLabels = () => {
@@ -328,11 +355,11 @@ const WorkoutForm = () => {
         placeholder: 'e.g. Surya Namaskar, Downward Dog, Cobra Pose',
       };
     }
-    if (['Cardio', 'Running', 'Cycling', 'HIIT'].includes(type)) {
+    if (type === 'Cardio') {
       return {
         sectionDesc: 'Track cardio movements, intervals, or steady session drills',
         sets: 'Rounds / Intervals',
-        reps: 'Duration (sec) / Reps',
+        reps: 'Duration (min) / Reps',
         weight: 'N/A',
         placeholder: 'e.g. Treadmill, Cycling, Jump Rope, Burpees',
       };
@@ -352,16 +379,7 @@ const WorkoutForm = () => {
         sets: 'Rounds / Sets',
         reps: 'Duration (min) / Reps',
         weight: 'Added Wt (kg, optional)',
-        placeholder: 'e.g. Football, Cricket, Badminton, Swimming Laps, Boxing',
-      };
-    }
-    if (type === 'Hybrid' || type === 'Other') {
-      return {
-        sectionDesc: 'Track workouts that combine weights, bodyweight, and cardio in one session',
-        sets: 'Sets / Rounds',
-        reps: 'Reps / Duration',
-        weight: 'Weight (kg, optional)',
-        placeholder: 'e.g. Barbell Bench Press, Treadmill, Push-ups, Cycling',
+        placeholder: 'e.g. Football, Cricket, Badminton, Swimming, Boxing',
       };
     }
     return {
@@ -403,19 +421,30 @@ const WorkoutForm = () => {
       return;
     }
 
-    // Filter exercises that have names filled in
-    const validExercises = exercises
-      .filter((ex) => ex.name && ex.name.trim() !== '')
-      .map((ex) => {
-        const primaryMuscle = getPrimaryMuscleGroup(ex) || (ex.muscleGroup ? ex.muscleGroup.trim() : '');
-        return {
-          name: ex.name.trim(),
-          sets: Number(ex.sets) > 0 ? Number(ex.sets) : 1,
-          reps: Number(ex.reps) > 0 ? Number(ex.reps) : 1,
-          weight: Number(ex.weight) >= 0 ? Number(ex.weight) : 0,
-          muscleGroup: primaryMuscle,
-        };
-      });
+    // Filter exercises that have names filled in & enforce required focus tag on custom exercises
+    const filledExercises = exercises.filter((ex) => ex.name && ex.name.trim() !== '');
+    const categoryTags = FOCUS_TAGS_BY_CATEGORY[type] || FOCUS_TAGS_BY_CATEGORY.Strength;
+
+    for (const ex of filledExercises) {
+      const trimmedName = ex.name.trim();
+      const isPreset = Boolean(findPresetExercise(trimmedName));
+      const tag = (ex.muscleGroup || '').trim();
+      if (!isPreset && (!tag || !categoryTags.includes(tag))) {
+        setError(`Please select a Target Focus tag for "${trimmedName}".`);
+        return;
+      }
+    }
+
+    const validExercises = filledExercises.map((ex) => {
+      const primaryMuscle = getPrimaryMuscleGroup(ex) || (ex.muscleGroup ? ex.muscleGroup.trim() : '');
+      return {
+        name: ex.name.trim(),
+        sets: Number(ex.sets) > 0 ? Number(ex.sets) : 1,
+        reps: Number(ex.reps) > 0 ? Number(ex.reps) : 1,
+        weight: Number(ex.weight) >= 0 ? Number(ex.weight) : 0,
+        muscleGroup: primaryMuscle,
+      };
+    });
 
     const payload = {
       name: name.trim(),
@@ -541,12 +570,6 @@ const WorkoutForm = () => {
                     {t.label}
                   </option>
                 ))}
-                {type === 'Other' && (
-                  <option value="Other">Hybrid & Sports (Legacy)</option>
-                )}
-                {['Running', 'Cycling', 'HIIT'].includes(type) && (
-                  <option value={type}>{type} (Legacy)</option>
-                )}
               </select>
             </div>
 
@@ -863,22 +886,31 @@ const WorkoutForm = () => {
                           );
                         }
 
-                        // Truly Custom Exercise: 1-Tap Single-Select Muscle Pills (Available for Strength, Bodyweight, Yoga, Cardio, Hybrid)
+                        // Custom Exercise: Required Category-Specific 1-Tap Focus Pills (Auto-remembered once logged)
+                        const categoryFocusTags = FOCUS_TAGS_BY_CATEGORY[type] || FOCUS_TAGS_BY_CATEGORY.Strength;
+                        const isRemembered = customExercises.some(
+                          (ce) =>
+                            ce.name.toLowerCase() === (ex.name || '').trim().toLowerCase() &&
+                            (ce.category || '').toLowerCase() === type.toLowerCase() &&
+                            ce.muscleGroup &&
+                            ce.muscleGroup === ex.muscleGroup
+                        );
                         return (
                           <div
                             className="mt-2.5 pt-2 d-flex flex-wrap align-items-center gap-1.5 animate-fade-in"
                             style={{ borderTop: '1px dashed var(--border-color)' }}
                           >
                             <span className="smaller text-muted me-1 fw-medium" style={{ fontSize: '0.76rem' }}>
-                              Target Focus (optional):
+                              Target Focus <span className="text-danger">*</span>
+                              {isRemembered ? ' (remembered):' : ':'}
                             </span>
-                            {TARGET_MUSCLE_TAGS.map((tag) => {
+                            {categoryFocusTags.map((tag) => {
                               const isSelected = ex.muscleGroup === tag;
                               return (
                                 <button
                                   key={tag}
                                   type="button"
-                                  onClick={() => handleExerciseChange(index, 'muscleGroup', isSelected ? '' : tag)}
+                                  onClick={() => handleExerciseChange(index, 'muscleGroup', tag)}
                                   className={`target-tag-pill ${isSelected ? 'active' : ''}`}
                                 >
                                   {isSelected ? `✓ ${tag}` : tag}

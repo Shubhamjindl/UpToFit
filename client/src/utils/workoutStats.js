@@ -1,13 +1,4 @@
-import { findPresetExercise, getPrimaryMuscleGroup } from '../data/exercises';
-
-const MUSCLE_RULES = {
-  Legs: [/squat/i, /leg/i, /lunge/i, /deadlift/i, /calf/i, /hamstring/i, /quad/i, /glute/i],
-  Chest: [/chest/i, /bench/i, /fly/i, /push[\s-]?up/i, /pec/i, /dip/i],
-  Back: [/pull[\s-]?up/i, /lat/i, /row/i, /back/i, /chin[\s-]?up/i],
-  Shoulders: [/shoulder/i, /overhead/i, /military/i, /lateral raise/i, /deltoid/i, /arnold/i],
-  Arms: [/bicep/i, /tricep/i, /curl/i, /pushdown/i, /skull/i, /arm/i],
-  Core: [/core/i, /ab/i, /plank/i, /crunch/i, /climber/i],
-};
+import { getPrimaryMuscleGroup } from '../data/exercises';
 
 const CATEGORY_CONFIGS = {
   all: {
@@ -36,18 +27,38 @@ const CATEGORY_CONFIGS = {
   },
 };
 
-const matchRegexFocusArea = (text, matchedSet) => {
-  for (const [muscle, regexes] of Object.entries(MUSCLE_RULES)) {
-    if (regexes.some((r) => r.test(text || ''))) {
-      matchedSet.add(muscle);
-      return true;
-    }
-  }
-  return false;
+/**
+ * Deterministic mapping from every category-specific focus tag
+ * into one of the 7 universal body areas shown under "All Categories".
+ */
+const ALL_CATEGORIES_TAG_MAP = {
+  Chest: 'Chest',
+  Back: 'Back',
+  Legs: 'Legs',
+  Shoulders: 'Shoulders',
+  Arms: 'Arms',
+  Core: 'Core',
+  'Full Body': 'Full Body',
+  // Cardio focus tags
+  'Legs & Endurance': 'Legs',
+  'Core & Stamina': 'Core',
+  'Full Body Conditioning': 'Full Body',
+  // Sports focus tags
+  'Legs & Speed': 'Legs',
+  'Shoulders & Power': 'Shoulders',
+  'Core & Agility': 'Core',
+  'Back & Stamina': 'Back',
+  // Yoga focus tags
+  'Spine & Mobility': 'Back',
+  Spine: 'Back',
+  Flexibility: 'Full Body',
+  'Core & Alignment': 'Core',
+  'Balance & Stability': 'Core',
+  'Restoration & Recovery': 'Full Body',
 };
 
 /**
- * Compute dynamic category-aware focus area session counts across a list of workouts.
+ * Compute explicit tag-driven focus area session counts across workouts (no keyword guessing).
  */
 export const computeMuscleFocusStats = (workouts, focusCategory = 'all', focusTimeframe = 'all') => {
   const config = CATEGORY_CONFIGS[focusCategory] || CATEGORY_CONFIGS.all;
@@ -80,107 +91,32 @@ export const computeMuscleFocusStats = (workouts, focusCategory = 'all', focusTi
   let matchedWorkoutCount = 0;
 
   focusWorkouts.forEach((w) => {
-    const matchedInWorkout = new Set();
     const wType = w.type || 'Strength';
-
-    let isEligible = false;
-    if (focusCategory === 'all') {
-      isEligible = true;
-    } else if (focusCategory === 'Cardio') {
-      isEligible = ['Cardio', 'Running', 'Cycling', 'HIIT'].includes(wType) || wType === 'Hybrid';
-    } else {
-      isEligible = wType === focusCategory || wType === 'Hybrid';
-    }
-
+    const isEligible = focusCategory === 'all' || wType === focusCategory;
     if (!isEligible) return;
 
+    const matchedInWorkout = new Set();
+
     (w.exercises || []).forEach((ex) => {
-      const rawPrimary = getPrimaryMuscleGroup(ex) || (ex.muscleGroup ? ex.muscleGroup.trim() : '');
-      const preset = findPresetExercise(ex.name || '');
+      const rawPrimary = getPrimaryMuscleGroup(ex);
+      if (!rawPrimary) return;
 
       if (focusCategory === 'all') {
-        if (targetAreas.includes(rawPrimary)) matchedInWorkout.add(rawPrimary);
-        else if (rawPrimary.includes('Legs') || wType === 'Running' || wType === 'Cycling') matchedInWorkout.add('Legs');
-        else if (rawPrimary.includes('Shoulders')) matchedInWorkout.add('Shoulders');
-        else if (rawPrimary.includes('Core')) matchedInWorkout.add('Core');
-        else if (rawPrimary.includes('Spine') || rawPrimary.includes('Back')) matchedInWorkout.add('Back');
-        else if (rawPrimary.includes('Flexibility') || rawPrimary.includes('Full Body')) matchedInWorkout.add('Full Body');
-        else matchRegexFocusArea(ex.name, matchedInWorkout);
-      } else if (focusCategory === 'Strength' || focusCategory === 'Bodyweight') {
-        const matchesCat =
-          wType === focusCategory ||
-          (preset &&
-            (preset.category === focusCategory ||
-              (Array.isArray(preset.category) && preset.category.includes(focusCategory)))) ||
-          targetAreas.includes(rawPrimary);
-        if (matchesCat) {
-          if (targetAreas.includes(rawPrimary)) matchedInWorkout.add(rawPrimary);
-          else matchRegexFocusArea(ex.name, matchedInWorkout);
+        const mapped = ALL_CATEGORIES_TAG_MAP[rawPrimary];
+        if (mapped && areaCounts[mapped] !== undefined) {
+          matchedInWorkout.add(mapped);
         }
-      } else if (focusCategory === 'Yoga') {
-        const isYogaEx =
-          wType === 'Yoga' ||
-          (preset && (preset.category === 'Yoga' || (Array.isArray(preset.category) && preset.category.includes('Yoga'))));
-        if (isYogaEx) {
-          if (targetAreas.includes(rawPrimary)) matchedInWorkout.add(rawPrimary);
-          else {
-            const lower = (ex.name || '').toLowerCase();
-            if (lower.includes('downward') || lower.includes('dog') || lower.includes('stretch')) matchedInWorkout.add('Flexibility');
-            else if (lower.includes('warrior') || lower.includes('balance')) matchedInWorkout.add('Balance & Stability');
-            else if (lower.includes('child') || lower.includes('rest')) matchedInWorkout.add('Restoration & Recovery');
-            else matchedInWorkout.add('Spine & Mobility');
-          }
-        }
-      } else if (focusCategory === 'Cardio') {
-        const isCardioEx =
-          ['Cardio', 'Running', 'Cycling', 'HIIT'].includes(wType) ||
-          (preset && (preset.category === 'Cardio' || (Array.isArray(preset.category) && preset.category.includes('Cardio'))));
-        if (isCardioEx) {
-          if (targetAreas.includes(rawPrimary)) matchedInWorkout.add(rawPrimary);
-          else {
-            const lower = (ex.name || '').toLowerCase();
-            if (lower.includes('burpee') || lower.includes('circuit') || lower.includes('hiit')) matchedInWorkout.add('Full Body Conditioning');
-            else if (lower.includes('climber') || lower.includes('sprint')) matchedInWorkout.add('Core & Stamina');
-            else matchedInWorkout.add('Legs & Endurance');
-          }
-        }
-      } else if (focusCategory === 'Sports') {
-        const isSportsEx =
-          wType === 'Sports' ||
-          (preset && (preset.category === 'Sports' || (Array.isArray(preset.category) && preset.category.includes('Sports'))));
-        if (isSportsEx) {
-          if (targetAreas.includes(rawPrimary)) matchedInWorkout.add(rawPrimary);
-          else {
-            const lower = (ex.name || '').toLowerCase();
-            if (lower.includes('boxing')) matchedInWorkout.add('Shoulders & Power');
-            else if (lower.includes('swimming') || lower.includes('cricket')) matchedInWorkout.add('Full Body Conditioning');
-            else matchedInWorkout.add('Legs & Speed');
-          }
-        }
+      } else if (targetAreas.includes(rawPrimary)) {
+        matchedInWorkout.add(rawPrimary);
       }
     });
 
-    if (matchedInWorkout.size === 0) {
-      if (focusCategory === 'Cardio' && ['Running', 'Cycling', 'Cardio'].includes(wType)) matchedInWorkout.add('Legs & Endurance');
-      else if (focusCategory === 'Sports' && wType === 'Sports') matchedInWorkout.add('Legs & Speed');
-      else if (focusCategory === 'Yoga' && wType === 'Yoga') matchedInWorkout.add('Spine & Mobility');
-      else if ((focusCategory === 'Strength' && wType === 'Strength') || focusCategory === 'all') {
-        for (const [muscle, regexes] of Object.entries(MUSCLE_RULES)) {
-          if (regexes.some((r) => r.test(w.name || ''))) {
-            matchedInWorkout.add(muscle);
-          }
-        }
+    matchedWorkoutCount += 1;
+    matchedInWorkout.forEach((area) => {
+      if (areaCounts[area] !== undefined) {
+        areaCounts[area] += 1;
       }
-    }
-
-    if (matchedInWorkout.size > 0 || isEligible) {
-      matchedWorkoutCount += 1;
-      matchedInWorkout.forEach((area) => {
-        if (areaCounts[area] !== undefined) {
-          areaCounts[area] += 1;
-        }
-      });
-    }
+    });
   });
 
   const maxVal = Math.max(...Object.values(areaCounts), 1);

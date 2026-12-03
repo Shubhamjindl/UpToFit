@@ -28,15 +28,9 @@ const getWorkouts = async (req, res) => {
       ];
     }
 
-    // Filter by type (Cardio includes unified Running, Cycling, HIIT; Hybrid includes legacy Other)
+    // Filter by workout category (Strength, Bodyweight, Yoga, Cardio, Sports)
     if (type && type !== 'All') {
-      if (type === 'Cardio') {
-        query.type = { $in: ['Cardio', 'Running', 'Cycling', 'HIIT'] };
-      } else if (type === 'Hybrid') {
-        query.type = { $in: ['Hybrid', 'Other'] };
-      } else {
-        query.type = type;
-      }
+      query.type = type;
     }
 
     // Filter by date range

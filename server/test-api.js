@@ -184,7 +184,7 @@ async function runTests() {
   assert(workout1Res.status === 201 && workout1Data.data?._id, 'POST /api/workouts (Create Strength Workout)', workout1Data.data?.name);
   const workout1Id = workout1Data.data._id;
 
-  // 3c. POST /workouts - Create Workout 2 (Running Cardio)
+  // 3c. POST /workouts - Create Workout 2 (Cardio)
   const workout2Res = await fetch(`${baseUrl}/workouts`, {
     method: 'POST',
     headers: {
@@ -194,7 +194,7 @@ async function runTests() {
     body: JSON.stringify({
       name: 'Morning Forest Trail Run',
       date: new Date(Date.now() - 86400000).toISOString(),
-      type: 'Running',
+      type: 'Cardio',
       duration: 35,
       notes: '5km park circuit under sunny skies',
       exercises: [],

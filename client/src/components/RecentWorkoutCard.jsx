@@ -2,7 +2,6 @@ import React from 'react';
 import {
   DumbbellIcon,
   RunningIcon,
-  ZapIcon,
   ActivityIcon,
   ClockIcon,
   CalendarIcon,
@@ -26,20 +25,12 @@ const getWorkoutTypeTheme = (type = 'Strength') => {
         color: '#0284c7',
         icon: <ActivityIcon size={16} />,
       };
-    case 'Running':
     case 'Cardio':
       return {
         accent: '#f59e0b',
         bg: 'rgba(245, 158, 11, 0.12)',
         color: '#b45309',
         icon: <RunningIcon size={16} />,
-      };
-    case 'HIIT':
-      return {
-        accent: '#ef4444',
-        bg: 'rgba(239, 68, 68, 0.12)',
-        color: '#b91c1c',
-        icon: <ZapIcon size={16} />,
       };
     case 'Yoga':
       return {
@@ -48,27 +39,12 @@ const getWorkoutTypeTheme = (type = 'Strength') => {
         color: '#7c3aed',
         icon: <ActivityIcon size={16} />,
       };
-    case 'Cycling':
-      return {
-        accent: '#0284c7',
-        bg: 'rgba(2, 132, 199, 0.12)',
-        color: '#0369a1',
-        icon: <ActivityIcon size={16} />,
-      };
     case 'Sports':
       return {
         accent: '#6366f1',
         bg: 'rgba(99, 102, 241, 0.12)',
         color: '#4f46e5',
         icon: <TrophyIcon size={16} />,
-      };
-    case 'Hybrid':
-    case 'Other':
-      return {
-        accent: '#06b6d4',
-        bg: 'rgba(6, 182, 212, 0.12)',
-        color: '#0891b2',
-        icon: <ActivityIcon size={16} />,
       };
     default:
       return {
@@ -140,7 +116,7 @@ const RecentWorkoutCard = ({ workout, onClick }) => {
             color: theme.color,
           }}
         >
-          {workout.type === 'Other' ? 'Hybrid' : (workout.type || 'Workout')}
+          {workout.type || 'Workout'}
         </span>
 
         <span className="pill-stat-badge">

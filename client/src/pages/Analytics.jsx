@@ -48,13 +48,6 @@ const TYPE_COLORS = {
   Cardio: '#f59e0b',
   Yoga: '#8b5cf6',
   Sports: '#6366f1',
-  Hybrid: '#06b6d4',
-  'Hybrid & Sports': '#06b6d4',
-  Other: '#06b6d4',
-  // Legacy mappings
-  Running: '#f59e0b',
-  Cycling: '#0284c7',
-  HIIT: '#ef4444',
 };
 
 const DEFAULT_COLORS = ['#0284c7', '#ef4444', '#f59e0b', '#10b981', '#8b5cf6', '#06b6d4'];

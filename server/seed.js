@@ -58,11 +58,11 @@ async function seedData() {
         user: user._id,
         name: 'Morning Riverfront Run',
         date: daysAgo(2),
-        type: 'Running',
+        type: 'Cardio',
         duration: 45,
         notes: 'Steady 7.5km run along the waterfront. Avg pace 5:45 min/km.',
         exercises: [
-          { name: 'Outdoor Running', sets: 1, reps: 1, weight: 0 },
+          { name: 'Outdoor Running', sets: 1, reps: 45, weight: 0, muscleGroup: 'Legs & Endurance' },
         ],
       },
       {
@@ -83,14 +83,14 @@ async function seedData() {
         user: user._id,
         name: 'High Intensity Core & Conditioning',
         date: daysAgo(5),
-        type: 'HIIT',
+        type: 'Cardio',
         duration: 35,
         notes: 'Tabata interval session. Heart rate averaged 155 bpm.',
         exercises: [
-          { name: 'Kettlebell Swings', sets: 4, reps: 20, weight: 20 },
+          { name: 'Kettlebell Swings', sets: 4, reps: 20, weight: 20, muscleGroup: 'Full Body Conditioning' },
           { name: 'Burpees', sets: 4, reps: 15, weight: 0 },
           { name: 'Mountain Climbers', sets: 4, reps: 30, weight: 0 },
-          { name: 'Hanging Leg Raises', sets: 3, reps: 12, weight: 0 },
+          { name: 'Hanging Leg Raises', sets: 3, reps: 12, weight: 0, muscleGroup: 'Core & Stamina' },
         ],
       },
       {
@@ -115,8 +115,8 @@ async function seedData() {
         duration: 40,
         notes: 'Full body restorative session. Hip openers and spinal mobility.',
         exercises: [
-          { name: 'Sun Salutations', sets: 5, reps: 1, weight: 0 },
-          { name: 'Pigeon Pose', sets: 2, reps: 1, weight: 0 },
+          { name: 'Sun Salutations', sets: 5, reps: 60, weight: 0, muscleGroup: 'Spine & Mobility' },
+          { name: 'Pigeon Pose', sets: 2, reps: 45, weight: 0, muscleGroup: 'Flexibility' },
         ],
       },
       {
@@ -136,11 +136,11 @@ async function seedData() {
         user: user._id,
         name: 'Tempo Cycling Hills',
         date: daysAgo(13),
-        type: 'Cycling',
+        type: 'Cardio',
         duration: 50,
         notes: 'Hill climb cadence training. 18km total distance.',
         exercises: [
-          { name: 'Stationary / Road Cycling', sets: 1, reps: 1, weight: 0 },
+          { name: 'Stationary / Road Cycling', sets: 1, reps: 50, weight: 0, muscleGroup: 'Legs & Endurance' },
         ],
       },
       {
@@ -165,7 +165,7 @@ async function seedData() {
         notes: 'Earlier baseline benchmark bench press session.',
         exercises: [
           { name: 'Barbell Bench Press', sets: 4, reps: 10, weight: 80 },
-          { name: 'Dumbbell Flyes', sets: 3, reps: 12, weight: 14 },
+          { name: 'Dumbbell Flyes', sets: 3, reps: 12, weight: 14, muscleGroup: 'Chest' },
           { name: 'Triceps Rope Pushdown', sets: 3, reps: 12, weight: 22.5 },
         ],
       },

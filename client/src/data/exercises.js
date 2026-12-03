@@ -5,7 +5,6 @@
  * - Yoga (Asanas & Flexibility - 5 exercises)
  * - Cardio (Treadmill, Cycling & Conditioning - 5 exercises)
  * - Sports (Sports & Athletics - 5 exercises)
- * (Hybrid & Mixed Training draws seamlessly from all disciplines)
  */
 
 export const EXERCISE_DATABASE = [
@@ -1048,36 +1047,27 @@ const matchesCategory = (ex, targetCat) => {
   if (!targetCat || targetCat === 'all') {
     return true;
   }
-  let normalized = targetCat;
-  if (['Running', 'Cycling', 'HIIT'].includes(targetCat)) {
-    normalized = 'Cardio';
-  }
   const cats = Array.isArray(ex.category) ? ex.category : [ex.category];
-  return cats.some((c) => c.toLowerCase() === normalized.toLowerCase());
+  return cats.some((c) => c.toLowerCase() === targetCat.toLowerCase());
 };
 
 /**
  * Filter exercises matching a specific category
- * For 'Hybrid' (Hybrid & Mixed Training) or 'Other', draws from the full foundational library
  */
 export const getExercisesByCategory = (category = 'Strength') => {
-  if (category === 'Hybrid' || category === 'Other') {
-    return EXERCISE_DATABASE;
-  }
   return EXERCISE_DATABASE.filter((ex) => matchesCategory(ex, category));
 };
 
 /**
  * Search exercises across name, muscles, equipment, and category
- * Category-strict: if in Strength, searches Strength; if in Sports, searches Sports; if in Hybrid, searches all
+ * Category-strict: filters within the selected category
  */
 export const searchExercises = (query = '', category = null) => {
   const q = query.trim().toLowerCase();
 
-  let list = EXERCISE_DATABASE;
-  if (category && category !== 'Other' && category !== 'Hybrid') {
-    list = EXERCISE_DATABASE.filter((ex) => matchesCategory(ex, category));
-  }
+  const list = category
+    ? EXERCISE_DATABASE.filter((ex) => matchesCategory(ex, category))
+    : EXERCISE_DATABASE;
 
   if (!q) {
     return list;

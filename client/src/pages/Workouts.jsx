@@ -23,7 +23,6 @@ const WORKOUT_TYPES = [
   { value: 'Cardio', label: 'Cardio & Conditioning' },
   { value: 'Yoga', label: 'Yoga & Flexibility' },
   { value: 'Sports', label: 'Sports & Athletics' },
-  { value: 'Hybrid', label: 'Hybrid & Mixed Training' },
 ];
 
 const formatDate = (dateString) => {
@@ -353,7 +352,7 @@ const Workouts = () => {
                           <td className="fw-bold text-dark">{workout.name}</td>
                           <td>
                             <span className={`pill-stat-badge type-pill-${workout.type || 'Strength'}`}>
-                              {workout.type === 'Other' ? 'Hybrid' : (workout.type || 'Strength')}
+                              {workout.type || 'Strength'}
                             </span>
                           </td>
                           <td className="text-muted smaller">
