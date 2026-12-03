@@ -30,7 +30,7 @@ const exerciseSchema = new mongoose.Schema({
   },
   unit: {
     type: String,
-    enum: ['', 'reps', 'sec', 'min', 'cycles', 'laps', 'm / laps'],
+    enum: ['', 'reps', 'sec', 'min', 'cycles', 'laps', 'm', 'km', 'm / laps'],
     trim: true,
     default: '',
   },

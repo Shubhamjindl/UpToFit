@@ -1214,66 +1214,89 @@ const WorkoutForm = () => {
                       {/* Target Muscle Row across ALL Workout Categories */}
                       {ex.name && ex.name.trim() !== '' && (() => {
                         const preset = findPresetExercise(ex.name, type);
+                        const categoryUnitOptions = UNIT_OPTIONS_BY_CATEGORY[type] || ['reps'];
+                        const activeUnit = getExerciseUnit(ex, type);
                         if (preset && preset.muscles) {
                           const muscleTags = preset.muscles.split(',').map((m) => m.trim()).filter(Boolean);
                           return (
                             <div
-                              className="mt-2.5 pt-2 d-flex align-items-center gap-3 animate-fade-in"
+                              className="mt-2.5 pt-2 d-flex flex-column gap-2 animate-fade-in"
                               style={{ borderTop: '1px dashed var(--border-color)' }}
                             >
-                              <div
-                                className="exercise-posture-thumb exercise-posture-thumb-clickable flex-shrink-0"
-                                style={{ width: '48px', height: '48px' }}
-                                title="Click to view full Exercise Movement & Posture Guide"
-                                onClick={() => handleOpenExerciseGuide(preset)}
-                              >
-                                {getExercisePhotoUrl(preset) ? (
-                                  <img
-                                    src={getExercisePhotoUrl(preset)}
-                                    alt={preset.name}
-                                    className="exercise-posture-thumb-img"
-                                    loading="lazy"
-                                    onError={(e) => {
-                                      e.target.style.display = 'none';
-                                      if (e.target.nextElementSibling) e.target.nextElementSibling.style.display = 'flex';
-                                    }}
-                                  />
-                                ) : null}
+                              <div className="d-flex align-items-center gap-3">
                                 <div
-                                  className="exercise-posture-fallback-box"
-                                  style={{ display: getExercisePhotoUrl(preset) ? 'none' : 'flex' }}
-                                  dangerouslySetInnerHTML={{ __html: preset.svg }}
-                                />
-                              </div>
-                              <div className="flex-grow-1 min-w-0">
-                                <div className="d-flex flex-wrap align-items-center gap-1.5">
-                                  <span className="smaller text-muted me-1 fw-medium" style={{ fontSize: '0.76rem' }}>
-                                    Target Focus:
-                                  </span>
-                                  {muscleTags.map((tag, tIdx) => (
-                                    <span
-                                      key={tag}
-                                      className="badge px-2 py-1 rounded-pill fw-semibold"
-                                      style={{
-                                        fontSize: '0.74rem',
-                                        backgroundColor: 'rgba(16, 185, 129, 0.12)',
-                                        color: 'var(--primary-green)',
-                                        border: '1px solid rgba(16, 185, 129, 0.25)',
+                                  className="exercise-posture-thumb exercise-posture-thumb-clickable flex-shrink-0"
+                                  style={{ width: '48px', height: '48px' }}
+                                  title="Click to view full Exercise Movement & Posture Guide"
+                                  onClick={() => handleOpenExerciseGuide(preset)}
+                                >
+                                  {getExercisePhotoUrl(preset) ? (
+                                    <img
+                                      src={getExercisePhotoUrl(preset)}
+                                      alt={preset.name}
+                                      className="exercise-posture-thumb-img"
+                                      loading="lazy"
+                                      onError={(e) => {
+                                        e.target.style.display = 'none';
+                                        if (e.target.nextElementSibling) e.target.nextElementSibling.style.display = 'flex';
                                       }}
-                                    >
-                                      ✓ {tag} {tIdx === 0 && <span className="opacity-75" style={{ fontSize: '0.68rem' }}>(Primary)</span>}
+                                    />
+                                  ) : null}
+                                  <div
+                                    className="exercise-posture-fallback-box"
+                                    style={{ display: getExercisePhotoUrl(preset) ? 'none' : 'flex' }}
+                                    dangerouslySetInnerHTML={{ __html: preset.svg }}
+                                  />
+                                </div>
+                                <div className="flex-grow-1 min-w-0">
+                                  <div className="d-flex flex-wrap align-items-center gap-1.5">
+                                    <span className="smaller text-muted me-1 fw-medium" style={{ fontSize: '0.76rem' }}>
+                                      Target Focus:
                                     </span>
-                                  ))}
+                                    {muscleTags.map((tag, tIdx) => (
+                                      <span
+                                        key={tag}
+                                        className="badge px-2 py-1 rounded-pill fw-semibold"
+                                        style={{
+                                          fontSize: '0.74rem',
+                                          backgroundColor: 'rgba(16, 185, 129, 0.12)',
+                                          color: 'var(--primary-green)',
+                                          border: '1px solid rgba(16, 185, 129, 0.25)',
+                                        }}
+                                      >
+                                        ✓ {tag} {tIdx === 0 && <span className="opacity-75" style={{ fontSize: '0.68rem' }}>(Primary)</span>}
+                                      </span>
+                                    ))}
+                                  </div>
                                 </div>
                               </div>
+
+                              {categoryUnitOptions.length > 1 && (
+                                <div className="d-flex flex-wrap align-items-center gap-1.5">
+                                  <span className="smaller text-muted me-1 fw-medium" style={{ fontSize: '0.76rem' }}>
+                                    Unit:
+                                  </span>
+                                  {categoryUnitOptions.map((u) => {
+                                    const isUnitSelected = activeUnit === u || (activeUnit === 'm / laps' && u === 'laps');
+                                    return (
+                                      <button
+                                        key={u}
+                                        type="button"
+                                        onClick={() => handleExerciseChange(index, 'unit', u)}
+                                        className={`target-tag-pill ${isUnitSelected ? 'active' : ''}`}
+                                      >
+                                        {isUnitSelected ? `✓ ${UNIT_META[u]?.pill || u}` : UNIT_META[u]?.pill || u}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              )}
                             </div>
                           );
                         }
 
                         // Custom Exercise: 1-Tap Unit Pills (for flexible categories) + Required Category-Specific Focus Pills (Auto-remembered once logged)
                         const categoryFocusTags = FOCUS_TAGS_BY_CATEGORY[type] || FOCUS_TAGS_BY_CATEGORY.Strength;
-                        const categoryUnitOptions = UNIT_OPTIONS_BY_CATEGORY[type] || ['reps'];
-                        const activeUnit = getExerciseUnit(ex, type);
                         const savedCustomMatch = customExercises.find(
                           (ce) =>
                             ce.name.toLowerCase() === (ex.name || '').trim().toLowerCase() &&

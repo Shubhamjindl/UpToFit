@@ -62,7 +62,7 @@ async function seedData() {
         duration: 45,
         notes: 'Steady 7.5km run along the waterfront. Avg pace 5:45 min/km.',
         exercises: [
-          { name: 'Outdoor Running', sets: 1, reps: 45, weight: 0, muscleGroup: 'Legs & Endurance' },
+          { name: 'Running', sets: 1, reps: 45, weight: 0, muscleGroup: 'Legs & Endurance', unit: 'min' },
         ],
       },
       {

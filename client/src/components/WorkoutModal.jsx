@@ -20,13 +20,17 @@ const getExerciseDisplay = (ex, workoutType = 'Strength') => {
   const unitKey = getExerciseUnit(ex, wType);
   const unit = UNIT_META[unitKey]?.display || unitKey;
   const isTimed = ['sec', 'min'].includes(unitKey);
+  const isNonWeightedMode =
+    isTimed ||
+    ['m', 'km', 'laps', 'm / laps', 'cycles'].includes(unitKey) ||
+    ['Yoga', 'Cardio'].includes(wType);
   const setsLabel = Number(ex?.sets) === 1 ? 'set' : 'sets';
 
   let weightLabel = 'Bodyweight';
   let hideWeightOnMobile = false;
   if (hasWeight) {
     weightLabel = `${ex.weight} kg`;
-  } else if (isTimed) {
+  } else if (isNonWeightedMode) {
     weightLabel = '—';
     hideWeightOnMobile = true;
   }
@@ -213,9 +217,16 @@ const WorkoutModal = ({ workout, onClose, onDelete }) => {
                 meta: getExerciseDisplay(ex, workout.type),
                 setVolume: (ex.sets || 0) * (ex.reps || 0) * (ex.weight || 0),
               }));
-              const hasTimed = displayItems.some((item) => item.meta.isTimed);
-              const hasReps = displayItems.some((item) => !item.meta.isTimed);
-              const metricColumnLabel = hasTimed && hasReps ? 'Reps / Time' : hasTimed ? 'Duration' : 'Reps';
+              const hasNonDefaultUnit = displayItems.some((item) => item.meta.unit !== 'reps');
+              const allDistance = displayItems.every((item) => ['m', 'km', 'laps', 'm / laps'].includes(item.meta.unit));
+              const allTimed = displayItems.every((item) => item.meta.isTimed);
+              const metricColumnLabel = allTimed
+                ? 'Duration'
+                : allDistance
+                ? 'Distance'
+                : hasNonDefaultUnit
+                ? 'Metric'
+                : 'Reps';
 
               return (
                 <>
@@ -278,7 +289,7 @@ const WorkoutModal = ({ workout, onClose, onDelete }) => {
                             </td>
                             <td className="text-center font-monospace">{ex.sets}</td>
                             <td className="text-center font-monospace">
-                              {meta.isTimed || (hasTimed && hasReps) ? `${ex.reps} ${meta.unit}` : ex.reps}
+                              {meta.unit !== 'reps' || hasNonDefaultUnit ? `${ex.reps} ${meta.unit}` : ex.reps}
                             </td>
                             <td className="text-center font-monospace">
                               {meta.weightLabel}

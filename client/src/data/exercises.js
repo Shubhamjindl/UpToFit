@@ -1,9 +1,9 @@
 /**
- * Curated list of 43 foundational exercises across 5 core disciplines:
+ * Curated list of 44 foundational exercises across 5 core disciplines:
  * - Strength (Gym & Weights - 21 exercises)
  * - Bodyweight (Calisthenics & Core - 7 exercises)
  * - Yoga (Asanas & Flexibility - 5 exercises)
- * - Cardio (Treadmill, Cycling & Conditioning - 5 exercises)
+ * - Cardio (Running, Treadmill, Cycling & Conditioning - 6 exercises)
  * - Sports (Sports & Athletics - 5 exercises)
  */
 
@@ -773,7 +773,30 @@ export const EXERCISE_DATABASE = [
     svg: `<svg viewBox="0 0 64 64" class="w-10 h-10 text-purple-500" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="20" cy="40" r="4" fill="currentColor"/><path d="M22,42 Q30,34 38,42 L42,48" stroke-width="3.5"/><line x1="22" y1="44" x2="12" y2="46"/><line x1="10" y1="48" x2="52" y2="48" stroke="currentColor" stroke-opacity="0.3"/></svg>`,
   },
 
-  // ── 4. CARDIO (Treadmill, Cycling & Conditioning) ────────────
+  // ── 4. CARDIO (Running, Treadmill, Cycling & Conditioning) ───
+  {
+    id: 'running',
+    name: 'Running',
+    category: 'Cardio',
+    categoryLabel: 'Cardio & Conditioning',
+    muscles: 'Legs & Endurance, Quads, Calves, Cardiovascular',
+    equipment: 'Road / Track / Outdoors',
+    mode: 'cardio',
+    defaultSets: 1,
+    defaultReps: 30,
+    defaultWeight: 0,
+    unit: 'min',
+    repsLabel: 'Duration (min) / Distance',
+    weightLabel: 'N/A',
+    photo: '/exercises/running.jpg',
+    gifUrl: '/exercises/running.gif',
+    tips: [
+      "Keep torso tall with a slight forward lean from the ankles rather than bending at the waist.",
+      "Land softly beneath your hips with a quick cadence and avoid overstriding on stiff heels.",
+      "Swing elbows back at roughly 90° with relaxed shoulders and steady nasal/rhythmic breathing."
+    ],
+    svg: `<svg viewBox="0 0 64 64" class="w-10 h-10 text-amber-500" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="38" cy="14" r="4" fill="currentColor"/><line x1="36" y1="18" x2="29" y2="33" stroke-width="3.5"/><polyline points="29,33 19,38 14,50" stroke-width="3"/><polyline points="29,33 39,40 46,52" stroke-width="3"/><polyline points="34,23 44,25 48,19"/><polyline points="34,23 24,26 20,32"/></svg>`,
+  },
   {
     id: 'treadmill',
     name: 'Treadmill',
@@ -1110,8 +1133,8 @@ export const UNIT_OPTIONS_BY_CATEGORY = {
   Strength: ['reps'],
   Bodyweight: ['reps', 'sec'],
   Yoga: ['sec', 'reps', 'cycles'],
-  Cardio: ['min', 'sec', 'reps'],
-  Sports: ['min', 'reps', 'sec', 'laps'],
+  Cardio: ['min', 'm', 'km', 'sec', 'reps'],
+  Sports: ['min', 'reps', 'sec', 'm', 'laps'],
 };
 
 export const DEFAULT_UNIT_BY_CATEGORY = {
@@ -1146,6 +1169,22 @@ export const UNIT_META = {
     chartUnit: ' min',
     chartTitle: 'Duration',
     chartSubtitle: 'Track session duration and stamina progression',
+  },
+  m: {
+    pill: 'm',
+    fieldLabel: 'Distance (m)',
+    display: 'm',
+    chartUnit: ' m',
+    chartTitle: 'Distance',
+    chartSubtitle: 'Track distance progression over time',
+  },
+  km: {
+    pill: 'km',
+    fieldLabel: 'Distance (km)',
+    display: 'km',
+    chartUnit: ' km',
+    chartTitle: 'Distance',
+    chartSubtitle: 'Track distance progression over time',
   },
   cycles: {
     pill: 'Cycles',
