@@ -565,7 +565,14 @@ const WorkoutForm = () => {
       return;
     }
 
-    if (!name.trim() || !date || !duration || Number(duration) <= 0 || Number(duration) > 1440) {
+    if (
+      !name.trim() ||
+      !date ||
+      date > getTodayDateString() ||
+      !duration ||
+      Number(duration) <= 0 ||
+      Number(duration) > 1440
+    ) {
       if (!mobileDetailsOpen) {
         setMobileDetailsOpen(true);
         requestAnimationFrame(() => {
@@ -704,8 +711,8 @@ const WorkoutForm = () => {
 
   return (
     <div className="container py-4 animate-fade-in max-w-4xl">
-      <div className="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom">
-        <div>
+      <div className="d-flex justify-content-between align-items-start gap-2 mb-4 pb-2 border-bottom">
+        <div className="min-w-0">
           <h1 className="fw-bold text-primary-custom mb-1 h2">
             {isEditMode ? 'Edit Workout Session' : 'Log New Workout'}
           </h1>
@@ -715,7 +722,11 @@ const WorkoutForm = () => {
               : 'Record your exercises, sets, weights, and session notes'}
           </p>
         </div>
-        <Link to="/workouts" className="btn btn-outline-secondary btn-sm rounded-pill px-3">
+        <Link
+          to="/workouts"
+          className="btn btn-outline-secondary btn-sm rounded-pill px-2.5 py-1 text-nowrap flex-shrink-0 mt-1"
+          style={{ fontSize: '0.75rem' }}
+        >
           Back to Workouts
         </Link>
       </div>
@@ -815,6 +826,7 @@ const WorkoutForm = () => {
                   id="workoutDate"
                   type="date"
                   className="form-control"
+                  max={getTodayDateString()}
                   value={date}
                   onChange={(e) => setDate(e.target.value)}
                   required
@@ -889,15 +901,6 @@ const WorkoutForm = () => {
               </button>
             </div>
 
-            {/* Mobile Empty Prompt when all placeholder rows are blank and not currently editing */}
-            {exercises.length > 0 &&
-              exercises.every((ex) => !(ex.name || '').trim()) &&
-              mobileEditingIndex === null && (
-                <div className="d-md-none p-3 bg-light-section rounded-3 text-center text-muted small mb-2 border">
-                  Tap <strong>+ Add Exercise</strong> above to add your movements, or save directly for continuous cardio.
-                </div>
-              )}
-
             {exercises.length === 0 ? (
               <div className="p-4 bg-light rounded-3 text-center text-muted mb-3">
                 No exercises added yet. Click <strong>"Add Exercise"</strong> to log sets and movements, or leave empty for pure continuous cardio sessions.
@@ -916,6 +919,9 @@ const WorkoutForm = () => {
                   const hasName = Boolean(query.trim());
                   const isMobileEditing = mobileEditingIndex === index;
                   const summary = hasName ? getMobileExerciseSummary(ex) : null;
+                  const rowPreset = hasName ? findPresetExercise(query, type) : null;
+                  const isHoldRow = type === 'Yoga' || rowPreset?.mode === 'hold';
+                  const isCardioRow = type === 'Cardio' || rowPreset?.mode === 'cardio';
 
                   return (
                     <React.Fragment key={index}>
@@ -1127,7 +1133,7 @@ const WorkoutForm = () => {
                         </div>
 
                         {/* Sets / Rounds */}
-                        <div className={`col-6 ${isWeightHidden ? 'col-md-3' : 'col-4 col-md-2'}`}>
+                        <div className={isWeightHidden ? 'col-6 col-md-3' : 'col-4 col-md-2'}>
                           <label className="form-label small mb-1 text-truncate d-block">
                             <span className="d-none d-md-inline">{fieldLabels.sets}</span>
                             <span className="d-md-none">{type === 'Sports' ? 'Rounds' : 'Sets'}</span>
@@ -1144,11 +1150,19 @@ const WorkoutForm = () => {
                         </div>
 
                         {/* Reps / Hold Time */}
-                        <div className={`col-6 ${isWeightHidden ? 'col-md-3' : 'col-4 col-md-2'}`}>
+                        <div className={isWeightHidden ? 'col-6 col-md-3' : 'col-4 col-md-2'}>
                           <label className="form-label small mb-1 text-truncate d-block">
-                            <span className="d-none d-md-inline">{fieldLabels.reps}</span>
+                            <span className="d-none d-md-inline">
+                              {isHoldRow ? 'Hold Duration (sec)' : fieldLabels.reps}
+                            </span>
                             <span className="d-md-none">
-                              {type === 'Yoga' ? 'Hold (sec)' : type === 'Cardio' ? 'Min / Reps' : 'Reps'}
+                              {isHoldRow
+                                ? 'Hold (sec)'
+                                : type === 'Bodyweight'
+                                ? 'Reps / Hold'
+                                : isCardioRow
+                                ? 'Min / Reps'
+                                : 'Reps'}
                             </span>
                           </label>
                           <input
