@@ -151,12 +151,12 @@ const Dashboard = () => {
           <p className="hero-subtitle mb-3">
             Log your workouts, track your progress, and build a healthier, stronger you.
           </p>
-          <div className="d-flex flex-wrap align-items-center" style={{ gap: '0.85rem' }}>
-            <Link to="/workouts/new" className="btn-hero-primary d-inline-flex align-items-center" style={{ gap: '0.5rem' }}>
+          <div className="hero-actions-row d-flex align-items-center" style={{ gap: '0.75rem' }}>
+            <Link to="/workouts/new" className="btn-hero-primary d-inline-flex align-items-center justify-content-center" style={{ gap: '0.45rem' }}>
               <PlusIcon size={17} />
               <span>Log Workout</span>
             </Link>
-            <Link to="/workouts" className="btn-hero-outline d-inline-flex align-items-center" style={{ gap: '0.5rem' }}>
+            <Link to="/workouts" className="btn-hero-outline d-inline-flex align-items-center justify-content-center" style={{ gap: '0.45rem' }}>
               <CalendarIcon size={16} />
               <span>View History</span>
             </Link>

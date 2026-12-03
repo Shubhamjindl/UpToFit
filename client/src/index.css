@@ -1357,44 +1357,51 @@ a {
 }
 
 .btn-hero-primary {
-  background-color: var(--primary-green);
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
   color: #ffffff;
   font-weight: 600;
-  border: 1px solid var(--primary-green);
-  border-radius: 10px;
-  padding: 0.55rem 1.2rem;
-  font-size: 0.88rem;
+  border: 1px solid #10b981;
+  border-radius: 9999px;
+  padding: 0.6rem 1.35rem;
+  font-size: 0.9rem;
+  white-space: nowrap;
   transition: all 0.2s ease;
-  box-shadow: 0 2px 6px rgba(16, 185, 129, 0.3);
+  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35);
 }
 
 .btn-hero-primary:hover {
-  background-color: var(--primary-green-hover);
-  border-color: var(--primary-green-hover);
+  background: linear-gradient(135deg, #059669 0%, #047857 100%);
+  border-color: #059669;
   color: #ffffff;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(16, 185, 129, 0.42);
 }
 
 .btn-hero-outline {
-  background-color: rgba(255, 255, 255, 0.85);
+  background-color: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   color: var(--text-primary);
   font-weight: 600;
-  border: 1px solid var(--border-color);
-  border-radius: 10px;
-  padding: 0.55rem 1.2rem;
-  font-size: 0.88rem;
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  border-radius: 9999px;
+  padding: 0.6rem 1.35rem;
+  font-size: 0.9rem;
+  white-space: nowrap;
   transition: all 0.2s ease;
 }
 
 [data-theme="dark"] .btn-hero-outline {
-  background-color: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.15);
-  color: var(--text-primary);
+  background-color: rgba(15, 23, 20, 0.56);
+  border-color: rgba(255, 255, 255, 0.22);
+  color: #f8fafc;
 }
 
 .btn-hero-outline:hover {
   background-color: var(--bg-section);
   color: var(--primary-green);
   border-color: var(--primary-green);
+  transform: translateY(-1px);
 }
 
 /* Stat Cards V2 - Responsive Hover Highlighting (matching Recent Workout Cards) */
@@ -1684,10 +1691,15 @@ a {
     max-width: 58%;
   }
 
+  .hero-actions-row {
+    width: 100%;
+  }
+
   .btn-hero-primary,
   .btn-hero-outline {
-    padding: 0.45rem 0.9rem !important;
-    font-size: 0.8rem !important;
+    flex: 1 1 0;
+    padding: 0.56rem 0.85rem !important;
+    font-size: 0.84rem !important;
   }
 }
 
