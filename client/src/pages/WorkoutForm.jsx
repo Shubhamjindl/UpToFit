@@ -66,6 +66,8 @@ const WorkoutForm = () => {
 
   const [loading, setLoading] = useState(isEditMode);
   const [submitting, setSubmitting] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [error, setError] = useState('');
 
   // Form states
@@ -500,6 +502,31 @@ const WorkoutForm = () => {
       setError(err.message || 'Failed to save workout');
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  // Delete Handler (Edit Mode)
+  const handleDelete = async () => {
+    if (!isEditMode || isDemo || deleting) return;
+    try {
+      setDeleting(true);
+      setError('');
+      const res = await fetch(`${API_URL}/workouts/${id}`, {
+        method: 'DELETE',
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        throw new Error(json.message || 'Failed to delete workout');
+      }
+      navigate('/workouts');
+    } catch (err) {
+      console.error('Delete workout error:', err);
+      setError(err.message || 'Failed to delete workout');
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -1019,24 +1046,60 @@ const WorkoutForm = () => {
         </div>
 
         {/* Action Controls */}
-        <div className="d-flex justify-content-end gap-2">
-          <Link to="/workouts" className="btn btn-light border px-4">
-            {isDemo ? 'Back to Workouts' : 'Cancel'}
-          </Link>
-          {!isDemo && (
-            <button
-              type="submit"
-              className="btn btn-primary-green px-4"
-              disabled={submitting}
-            >
-              {submitting ? (
-                <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true" />
+        <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <div>
+            {isEditMode && !isDemo && (
+              !confirmDelete ? (
+                <button
+                  type="button"
+                  onClick={() => setConfirmDelete(true)}
+                  className="btn btn-outline-danger px-3 d-inline-flex align-items-center gap-1.5"
+                >
+                  <TrashIcon size={16} />
+                  <span>Delete Workout</span>
+                </button>
               ) : (
-                <CheckIcon size={18} />
-              )}
-              <span>{isEditMode ? 'Update Workout' : 'Save Workout'}</span>
-            </button>
-          )}
+                <div className="d-flex align-items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleDelete}
+                    disabled={deleting}
+                    className="btn btn-danger px-3"
+                  >
+                    {deleting ? 'Deleting...' : 'Confirm Delete'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDelete(false)}
+                    disabled={deleting}
+                    className="btn btn-light border px-3"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              )
+            )}
+          </div>
+
+          <div className="d-flex justify-content-end gap-2 ms-auto">
+            <Link to="/workouts" className="btn btn-light border px-4">
+              {isDemo ? 'Back to Workouts' : 'Cancel'}
+            </Link>
+            {!isDemo && (
+              <button
+                type="submit"
+                className="btn btn-primary-green px-4"
+                disabled={submitting || deleting}
+              >
+                {submitting ? (
+                  <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true" />
+                ) : (
+                  <CheckIcon size={18} />
+                )}
+                <span>{isEditMode ? 'Update Workout' : 'Save Workout'}</span>
+              </button>
+            )}
+          </div>
         </div>
       </form>
 

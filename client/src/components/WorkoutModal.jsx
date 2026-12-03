@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import ReactDOM from 'react-dom';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
@@ -9,7 +9,10 @@ import {
   ClockIcon,
   DumbbellIcon,
   EditIcon,
+  TrashIcon,
 } from './Icons';
+
+const API_URL = import.meta.env.VITE_API_URL || '/api';
 
 const getExerciseDisplay = (ex, workoutType = 'Strength') => {
   const preset = findPresetExercise(ex?.name || '');
@@ -53,9 +56,39 @@ const getExerciseDisplay = (ex, workoutType = 'Strength') => {
   };
 };
 
-const WorkoutModal = ({ workout, onClose }) => {
-  const { user, isDemo: authDemo } = useAuth();
+const WorkoutModal = ({ workout, onClose, onDelete }) => {
+  const { user, token, isDemo: authDemo } = useAuth();
   const isDemo = authDemo || user?.email?.toLowerCase() === 'alex.fit@example.com' || Boolean(user?.isDemo);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
+
+  const handleConfirmDelete = async () => {
+    if (!workout?._id || deleting) return;
+    try {
+      setDeleting(true);
+      setDeleteError('');
+      const res = await fetch(`${API_URL}/workouts/${workout._id}`, {
+        method: 'DELETE',
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        throw new Error(json.message || 'Failed to delete workout');
+      }
+      if (onDelete) {
+        onDelete(workout._id);
+      }
+      onClose();
+    } catch (err) {
+      console.error('Delete workout error:', err);
+      setDeleteError(err.message || 'Failed to delete workout');
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   useEffect(() => {
     if (!workout) return;
@@ -293,17 +326,55 @@ const WorkoutModal = ({ workout, onClose }) => {
             </div>
           )}
 
-          {/* Edit Action (no footer box or duplicate Close button) */}
+          {/* Edit & Delete Actions */}
           {!isDemo && (
-            <div className="mt-3 mt-md-4 pt-1">
-              <Link
-                to={`/workouts/edit/${workout._id}`}
-                className="btn btn-outline-green btn-sm d-inline-flex align-items-center gap-1.5"
-                onClick={onClose}
-              >
-                <EditIcon size={16} />
-                <span>Edit Workout</span>
-              </Link>
+            <div className="mt-3 mt-md-4 pt-2 border-top">
+              {deleteError && (
+                <div className="alert alert-danger py-2 px-3 small rounded-3 mb-2" role="alert">
+                  {deleteError}
+                </div>
+              )}
+              <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <Link
+                  to={`/workouts/edit/${workout._id}`}
+                  className="btn btn-outline-green btn-sm d-inline-flex align-items-center gap-1.5"
+                  onClick={onClose}
+                >
+                  <EditIcon size={16} />
+                  <span>Edit Workout</span>
+                </Link>
+
+                {!confirmDelete ? (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDelete(true)}
+                    className="btn btn-outline-danger btn-sm d-inline-flex align-items-center gap-1.5"
+                  >
+                    <TrashIcon size={16} />
+                    <span>Delete Workout</span>
+                  </button>
+                ) : (
+                  <div className="d-flex align-items-center gap-2">
+                    <span className="small text-danger fw-medium">Delete this session?</span>
+                    <button
+                      type="button"
+                      onClick={handleConfirmDelete}
+                      disabled={deleting}
+                      className="btn btn-danger btn-sm"
+                    >
+                      {deleting ? 'Deleting...' : 'Confirm Delete'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDelete(false)}
+                      disabled={deleting}
+                      className="btn btn-light border btn-sm"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
           )}
         </div>

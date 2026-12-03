@@ -12,6 +12,7 @@ import {
   CalendarIcon,
   LayersIcon,
   FlameIcon,
+  TrashIcon,
 } from '../components/Icons';
 
 const API_URL = import.meta.env.VITE_API_URL || '/api';
@@ -36,10 +37,13 @@ const formatDate = (dateString) => {
 };
 
 const Workouts = () => {
-  const { token } = useAuth();
+  const { token, user, isDemo: authDemo } = useAuth();
+  const isDemo = authDemo || user?.email?.toLowerCase() === 'alex.fit@example.com' || Boolean(user?.isDemo);
   const [workouts, setWorkouts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState(null);
+  const [deletingId, setDeletingId] = useState(null);
 
   // Filters & sorting
   const [searchTerm, setSearchTerm] = useState('');
@@ -137,6 +141,30 @@ const Workouts = () => {
     return (workout.exercises || []).reduce((acc, ex) => {
       return acc + (ex.sets || 0) * (ex.reps || 0) * (ex.weight || 0);
     }, 0);
+  };
+
+  const handleDeleteWorkout = async (workoutId) => {
+    if (!workoutId || deletingId) return;
+    try {
+      setDeletingId(workoutId);
+      const res = await fetch(`${API_URL}/workouts/${workoutId}`, {
+        method: 'DELETE',
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        throw new Error(json.message || 'Failed to delete workout');
+      }
+      setWorkouts((prev) => prev.filter((w) => w._id !== workoutId));
+      setConfirmDeleteId(null);
+    } catch (err) {
+      console.error('Delete workout error:', err);
+      setError(err.message || 'Error deleting workout');
+    } finally {
+      setDeletingId(null);
+    }
   };
 
   return (
@@ -377,12 +405,50 @@ const Workouts = () => {
                             {volume > 0 ? `${volume.toLocaleString()} kg` : '—'}
                           </td>
                           <td className="text-end">
-                            <button
-                              className="btn-table-view"
-                              onClick={() => setActiveModalWorkout(workout)}
-                            >
-                              View
-                            </button>
+                            <div className="d-inline-flex align-items-center justify-content-end gap-1.5">
+                              {confirmDeleteId === workout._id ? (
+                                <>
+                                  <button
+                                    type="button"
+                                    className="btn btn-danger btn-sm py-1 px-2"
+                                    style={{ fontSize: '0.74rem' }}
+                                    disabled={deletingId === workout._id}
+                                    onClick={() => handleDeleteWorkout(workout._id)}
+                                  >
+                                    {deletingId === workout._id ? '...' : 'Confirm'}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="btn btn-light border btn-sm py-1 px-2"
+                                    style={{ fontSize: '0.74rem' }}
+                                    disabled={deletingId === workout._id}
+                                    onClick={() => setConfirmDeleteId(null)}
+                                  >
+                                    Cancel
+                                  </button>
+                                </>
+                              ) : (
+                                <>
+                                  <button
+                                    className="btn-table-view"
+                                    onClick={() => setActiveModalWorkout(workout)}
+                                  >
+                                    View
+                                  </button>
+                                  {!isDemo && (
+                                    <button
+                                      type="button"
+                                      className="btn btn-outline-danger btn-sm border-0 p-1.5"
+                                      title="Delete Workout"
+                                      aria-label={`Delete ${workout.name}`}
+                                      onClick={() => setConfirmDeleteId(workout._id)}
+                                    >
+                                      <TrashIcon size={15} />
+                                    </button>
+                                  )}
+                                </>
+                              )}
+                            </div>
                           </td>
                         </tr>
                       );
@@ -411,6 +477,9 @@ const Workouts = () => {
         <WorkoutModal
           workout={activeModalWorkout}
           onClose={() => setActiveModalWorkout(null)}
+          onDelete={(deletedId) =>
+            setWorkouts((prev) => prev.filter((w) => w._id !== deletedId))
+          }
         />
       )}
     </div>

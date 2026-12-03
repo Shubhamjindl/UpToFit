@@ -129,6 +129,7 @@ const createWorkout = async (req, res) => {
             sets: Number(ex.sets) > 0 ? Number(ex.sets) : 1,
             reps: Number(ex.reps) > 0 ? Number(ex.reps) : 1,
             weight: Number(ex.weight) >= 0 ? Number(ex.weight) : 0,
+            muscleGroup: ex.muscleGroup ? String(ex.muscleGroup).trim() : '',
           }))
       : [];
 
@@ -189,6 +190,7 @@ const updateWorkout = async (req, res) => {
           sets: Number(ex.sets) > 0 ? Number(ex.sets) : 1,
           reps: Number(ex.reps) > 0 ? Number(ex.reps) : 1,
           weight: Number(ex.weight) >= 0 ? Number(ex.weight) : 0,
+          muscleGroup: ex.muscleGroup ? String(ex.muscleGroup).trim() : '',
         }));
     }
 

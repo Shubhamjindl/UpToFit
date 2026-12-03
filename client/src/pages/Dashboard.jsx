@@ -603,6 +603,7 @@ const Dashboard = () => {
         <WorkoutModal
           workout={activeModalWorkout}
           onClose={() => setActiveModalWorkout(null)}
+          onDelete={() => fetchDashboardData()}
         />
       )}
     </div>
