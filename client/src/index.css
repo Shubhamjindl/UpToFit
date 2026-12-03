@@ -785,6 +785,30 @@ a {
   fill: #a1a1aa !important;
 }
 
+/* Eliminate white/browser focus & mobile tap highlight rings around charts */
+.recharts-wrapper,
+.recharts-wrapper *,
+.recharts-surface,
+.recharts-surface *,
+.recharts-layer,
+.recharts-layer *,
+.recharts-bar-rectangle path,
+.recharts-sector,
+.recharts-dot {
+  outline: none !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
+
+.recharts-wrapper:focus,
+.recharts-wrapper:focus-visible,
+.recharts-wrapper *:focus,
+.recharts-wrapper *:focus-visible,
+.recharts-surface:focus,
+.recharts-surface:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
 [data-theme="dark"] .card-fittrack {
   background-color: #1a1a1e;
   border: 1px solid #2e2e36;

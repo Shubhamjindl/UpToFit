@@ -328,6 +328,7 @@ const Analytics = () => {
                   <BarChart
                     data={freqChartData}
                     margin={{ top: 20, right: 15, left: -5, bottom: 0 }}
+                    accessibilityLayer={false}
                   >
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(148, 163, 184, 0.15)" />
                     <XAxis dataKey="label" stroke="#94a3b8" fontSize={11} tickLine={false} />
@@ -340,6 +341,7 @@ const Analytics = () => {
                     />
                     <Tooltip
                       isAnimationActive={false}
+                      animationDuration={0}
                       cursor={{ fill: 'rgba(16, 185, 129, 0.08)' }}
                       wrapperStyle={{ outline: 'none', pointerEvents: 'none' }}
                       content={({ active, payload }) => {
@@ -424,6 +426,7 @@ const Analytics = () => {
                   <AreaChart
                     data={durationTrends}
                     margin={{ top: 15, right: 15, left: -5, bottom: 0 }}
+                    accessibilityLayer={false}
                   >
                     <defs>
                       <linearGradient id="durationGrad" x1="0" y1="0" x2="0" y2="1">
@@ -435,8 +438,27 @@ const Analytics = () => {
                     <XAxis dataKey="date" stroke="#94a3b8" fontSize={10} tickLine={false} interval="preserveStartEnd" minTickGap={26} />
                     <YAxis stroke="#94a3b8" fontSize={11} tickLine={false} />
                     <Tooltip
-                      formatter={(val) => [`${val} min`, 'Duration']}
+                      isAnimationActive={false}
+                      animationDuration={0}
                       cursor={{ stroke: '#10b981', strokeWidth: 1 }}
+                      wrapperStyle={{ outline: 'none', pointerEvents: 'none' }}
+                      content={({ active, payload }) => {
+                        if (active && payload && payload.length) {
+                          const item = payload[0].payload;
+                          return (
+                            <div
+                              className="card-fittrack shadow-md small rounded-3"
+                              style={{ minWidth: 150, padding: '10px 14px' }}
+                            >
+                              <div className="fw-bold text-primary-custom mb-1">{item.date}</div>
+                              <div className="text-emerald fw-semibold">
+                                Duration: {payload[0].value} min
+                              </div>
+                            </div>
+                          );
+                        }
+                        return null;
+                      }}
                     />
                     <Area
                       type="monotone"
@@ -633,6 +655,7 @@ const Analytics = () => {
                         <AreaChart
                           data={displayProgress}
                           margin={{ top: 15, right: 15, left: -5, bottom: 0 }}
+                          accessibilityLayer={false}
                         >
                           <defs>
                             <linearGradient id="exProgGrad" x1="0" y1="0" x2="0" y2="1">
@@ -649,7 +672,30 @@ const Analytics = () => {
                             domain={domain}
                             unit={chartUnit}
                           />
-                          <Tooltip formatter={(val) => [`${val} ${chartUnit}`, tooltipLabel]} />
+                          <Tooltip
+                            isAnimationActive={false}
+                            animationDuration={0}
+                            cursor={{ stroke: chartColor, strokeWidth: 1 }}
+                            wrapperStyle={{ outline: 'none', pointerEvents: 'none' }}
+                            content={({ active, payload }) => {
+                              if (active && payload && payload.length) {
+                                const item = payload[0].payload;
+                                return (
+                                  <div
+                                    className="card-fittrack shadow-md small rounded-3"
+                                    style={{ minWidth: 155, padding: '10px 14px' }}
+                                  >
+                                    <div className="fw-bold text-primary-custom mb-1">{item.date}</div>
+                                    <div className="fw-semibold" style={{ color: chartColor }}>
+                                      {tooltipLabel}: {payload[0].value}
+                                      {chartUnit.startsWith(' ') ? chartUnit : ` ${chartUnit}`}
+                                    </div>
+                                  </div>
+                                );
+                              }
+                              return null;
+                            }}
+                          />
                           <Area
                             type="monotone"
                             dataKey={dataKey}
@@ -725,7 +771,7 @@ const Analytics = () => {
                 {typeDistribution.length > 0 ? (
                   <>
                     <ResponsiveContainer width="100%" height="100%">
-                      <PieChart>
+                      <PieChart accessibilityLayer={false}>
                         <Pie
                           data={typeDistribution}
                           dataKey="value"

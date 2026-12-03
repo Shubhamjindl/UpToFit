@@ -288,6 +288,7 @@ const Dashboard = () => {
                   <BarChart
                     data={stats?.activityChart || []}
                     margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
+                    accessibilityLayer={false}
                   >
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(148, 163, 184, 0.15)" />
                     <XAxis
@@ -306,6 +307,7 @@ const Dashboard = () => {
                     <Tooltip
                       content={<CustomTooltip />}
                       isAnimationActive={false}
+                      animationDuration={0}
                       cursor={{ fill: 'rgba(16, 185, 129, 0.05)' }}
                       wrapperStyle={{ outline: 'none', pointerEvents: 'none' }}
                     />
