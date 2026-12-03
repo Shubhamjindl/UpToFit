@@ -412,6 +412,11 @@ const Profile = () => {
           </div>
         </div>
       </div>
+
+      {/* Mobile Decorative Footer Scene */}
+      <div className="d-md-none profile-mobile-footer-banner mt-3">
+        <img src="/profile-footer.jpg" alt="Sunset mountain meditation" />
+      </div>
     </div>
   );
 };

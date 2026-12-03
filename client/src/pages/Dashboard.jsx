@@ -280,44 +280,71 @@ const Dashboard = () => {
                 </div>
               </div>
 
-              <div style={{ width: '100%', height: 260 }}>
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart
-                    data={stats?.activityChart || []}
-                    margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
-                    accessibilityLayer={false}
-                  >
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(148, 163, 184, 0.15)" />
-                    <XAxis
-                      dataKey="day"
-                      stroke="#94a3b8"
-                      fontSize={12}
-                      tickLine={false}
-                      axisLine={{ stroke: 'rgba(148, 163, 184, 0.2)' }}
-                    />
-                    <YAxis
-                      stroke="#94a3b8"
-                      fontSize={12}
-                      tickLine={false}
-                      axisLine={{ stroke: 'rgba(148, 163, 184, 0.2)' }}
-                    />
-                    <Tooltip
-                      content={<CustomTooltip />}
-                      isAnimationActive={false}
-                      animationDuration={0}
-                      cursor={{ fill: 'rgba(16, 185, 129, 0.05)' }}
-                      wrapperStyle={{ outline: 'none', pointerEvents: 'none' }}
-                    />
+              {(stats?.totalWorkouts || 0) > 0 ? (
+                <div style={{ width: '100%', height: 260 }}>
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart
+                      data={stats?.activityChart || []}
+                      margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
+                      accessibilityLayer={false}
+                    >
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(148, 163, 184, 0.15)" />
+                      <XAxis
+                        dataKey="day"
+                        stroke="#94a3b8"
+                        fontSize={12}
+                        tickLine={false}
+                        axisLine={{ stroke: 'rgba(148, 163, 184, 0.2)' }}
+                      />
+                      <YAxis
+                        stroke="#94a3b8"
+                        fontSize={12}
+                        tickLine={false}
+                        axisLine={{ stroke: 'rgba(148, 163, 184, 0.2)' }}
+                      />
+                      <Tooltip
+                        content={<CustomTooltip />}
+                        isAnimationActive={false}
+                        animationDuration={0}
+                        cursor={{ fill: 'rgba(16, 185, 129, 0.05)' }}
+                        wrapperStyle={{ outline: 'none', pointerEvents: 'none' }}
+                      />
 
-                    <Bar
-                      dataKey="duration"
-                      fill="#10b981"
-                      radius={[6, 6, 0, 0]}
-                      maxBarSize={42}
+                      <Bar
+                        dataKey="duration"
+                        fill="#10b981"
+                        radius={[6, 6, 0, 0]}
+                        maxBarSize={42}
+                      />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              ) : (
+                <div className="empty-banner-card">
+                  <div className="empty-banner-media">
+                    <img
+                      src="/dashboard-empty.jpg"
+                      alt="Barbell and UpToFit shaker bottle"
+                      className="empty-banner-img"
                     />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
+                    <div className="empty-banner-fade" />
+                  </div>
+                  <div className="empty-banner-body">
+                    <h5 className="empty-banner-title">
+                      No <span className="text-emerald">activity</span> yet!
+                    </h5>
+                    <p className="empty-banner-text">
+                      Your fitness journey is just getting started. Log your first workout to see your activity here.
+                    </p>
+                    {!isDemo && (
+                      <Link to="/workouts/new" className="btn btn-primary-green empty-banner-cta">
+                        <PlusIcon size={17} />
+                        <span>Log Your First Workout</span>
+                      </Link>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -469,25 +496,29 @@ const Dashboard = () => {
               ))}
             </div>
           ) : (
-            <div className="card card-fittrack p-4 text-center">
-              <div
-                className="d-inline-flex p-3 rounded-circle bg-light text-muted mx-auto mb-2.5"
-                style={{ width: 56, height: 56, alignItems: 'center', justifyContent: 'center' }}
-              >
-                <DumbbellIcon size={28} />
+            <div className="empty-banner-card">
+              <div className="empty-banner-media">
+                <img
+                  src="/dashboard-empty.jpg"
+                  alt="Barbell and UpToFit shaker bottle"
+                  className="empty-banner-img"
+                />
+                <div className="empty-banner-fade" />
               </div>
-              <h6 className="fw-bold text-primary-custom mb-1">No workouts logged yet</h6>
-              <p className="text-muted smaller mb-3">
-                Start your fitness journey by recording your first workout session!
-              </p>
-              {!isDemo && (
-                <div>
-                  <Link to="/workouts/new" className="btn btn-primary-green btn-sm px-3">
-                    <PlusIcon size={16} />
+              <div className="empty-banner-body">
+                <h5 className="empty-banner-title">
+                  No <span className="text-emerald">workouts</span> yet!
+                </h5>
+                <p className="empty-banner-text">
+                  Start your fitness journey by recording your first workout session!
+                </p>
+                {!isDemo && (
+                  <Link to="/workouts/new" className="btn btn-primary-green empty-banner-cta">
+                    <PlusIcon size={17} />
                     <span>Log Your First Workout</span>
                   </Link>
-                </div>
-              )}
+                )}
+              </div>
             </div>
           )}
         </div>

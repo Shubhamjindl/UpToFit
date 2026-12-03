@@ -330,28 +330,55 @@ const Workouts = () => {
             {error}
           </div>
         ) : workouts.length === 0 ? (
-          <div className="p-4 text-center">
-            <div
-              className="d-inline-flex p-3 rounded-circle bg-light text-muted mx-auto mb-3"
-              style={{ width: 56, height: 56, alignItems: 'center', justifyItems: 'center' }}
-            >
-              <DumbbellIcon size={28} />
+          !searchTerm.trim() && selectedType === 'All' && timeRange === 'all' ? (
+            <div className="empty-banner-card">
+              <div className="empty-banner-media">
+                <img
+                  src="/workouts-empty.jpg"
+                  alt="Mountain runner at sunrise"
+                  className="empty-banner-img"
+                />
+                <div className="empty-banner-fade" />
+              </div>
+              <div className="empty-banner-body">
+                <h5 className="empty-banner-title">
+                  No <span className="text-emerald">workouts</span> yet!
+                </h5>
+                <p className="empty-banner-text">
+                  Log your first workout — it could be strength, bodyweight, yoga, cardio, or sports.
+                </p>
+                {!isDemo && (
+                  <Link to="/workouts/new" className="btn btn-primary-green empty-banner-cta">
+                    <PlusIcon size={17} />
+                    <span>Log Your First Workout</span>
+                  </Link>
+                )}
+              </div>
             </div>
-            <h6 className="fw-bold text-primary-custom mb-1">No workouts found</h6>
-            <p className="text-muted smaller mb-3">
-              No sessions match your search or filter criteria.
-            </p>
-            <button
-              onClick={() => {
-                setSearchTerm('');
-                setSelectedType('All');
-                setTimeRange('all');
-              }}
-              className="btn btn-outline-green btn-sm px-3"
-            >
-              Reset Filters
-            </button>
-          </div>
+          ) : (
+            <div className="p-4 text-center">
+              <div
+                className="d-inline-flex p-3 rounded-circle bg-light text-muted mx-auto mb-3"
+                style={{ width: 56, height: 56, alignItems: 'center', justifyItems: 'center' }}
+              >
+                <DumbbellIcon size={28} />
+              </div>
+              <h6 className="fw-bold text-primary-custom mb-1">No workouts found</h6>
+              <p className="text-muted smaller mb-3">
+                No sessions match your search or filter criteria.
+              </p>
+              <button
+                onClick={() => {
+                  setSearchTerm('');
+                  setSelectedType('All');
+                  setTimeRange('all');
+                }}
+                className="btn btn-outline-green btn-sm px-3"
+              >
+                Reset Filters
+              </button>
+            </div>
+          )
         ) : (
           <>
             {/* Desktop View: Full-Width Clean Table */}

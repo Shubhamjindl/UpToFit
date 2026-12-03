@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { createPortal } from 'react-dom';
+import { Link } from 'react-router-dom';
 import {
   ResponsiveContainer,
   BarChart,
@@ -28,6 +29,7 @@ import {
   TrendingUpIcon,
   CalendarIcon,
   ZapIcon,
+  PlusIcon,
 } from '../components/Icons';
 
 const formatChartDate = (dateVal) => {
@@ -53,7 +55,8 @@ const TYPE_COLORS = {
 const DEFAULT_COLORS = ['#0284c7', '#ef4444', '#f59e0b', '#10b981', '#8b5cf6', '#06b6d4'];
 
 const Analytics = () => {
-  const { token } = useAuth();
+  const { token, user, isDemo: authDemo } = useAuth();
+  const isDemo = authDemo || user?.email?.toLowerCase() === 'alex.fit@example.com' || Boolean(user?.isDemo);
   const [data, setData] = useState(null);
   const [selectedExercise, setSelectedExercise] = useState('');
   const [freqTab, setFreqTab] = useState('active'); // 'active' | '4weeks' | '4months'
@@ -637,7 +640,7 @@ const Analytics = () => {
                     )}
                   </div>
 
-                  <div style={{ width: '100%', height: 260 }}>
+                  <div style={{ width: '100%', minHeight: 260, height: displayProgress.length > 0 ? 260 : 'auto' }}>
                     {displayProgress.length > 0 ? (
                       <ResponsiveContainer width="100%" height="100%">
                         <AreaChart
@@ -695,18 +698,27 @@ const Analytics = () => {
                         </AreaChart>
                       </ResponsiveContainer>
                     ) : (
-                      <div className="h-100 d-flex flex-column align-items-center justify-content-center text-center p-3">
-                        <div className="p-3 rounded-circle bg-secondary-subtle text-muted mb-2">
-                          {hasWeight ? (
-                            <DumbbellIcon size={24} />
-                          ) : isTimedUnit ? (
-                            <ClockIcon size={24} />
-                          ) : (
-                            <ActivityIcon size={24} />
+                      <div className="empty-banner-card">
+                        <div className="empty-banner-media">
+                          <img
+                            src="/analytics-empty.jpg"
+                            alt="Yoga balance silhouette with progression chart"
+                            className="empty-banner-img"
+                          />
+                          <div className="empty-banner-fade" />
+                        </div>
+                        <div className="empty-banner-body">
+                          <h5 className="empty-banner-title">No progression data yet!</h5>
+                          <p className="empty-banner-text">
+                            Log a few workouts to see your performance, consistency, and improvements over time.
+                          </p>
+                          {!isDemo && (
+                            <Link to="/workouts/new" className="btn btn-primary-green empty-banner-cta">
+                              <PlusIcon size={17} />
+                              <span>Log a Workout</span>
+                            </Link>
                           )}
                         </div>
-                        <span className="fw-semibold text-primary-custom small mb-1">No progression data</span>
-                        <span className="text-muted smaller">Record sessions with this movement to visualize progress</span>
                       </div>
                     )}
                   </div>
