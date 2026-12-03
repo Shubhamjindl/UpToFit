@@ -2358,73 +2358,7 @@ a {
 .p-4\.5 { padding: 1.125rem !important; }
 .mb-3\.5 { margin-bottom: 0.875rem !important; }
 
-/* Mobile Workout Form Stepper, Collapsible Sections & Inline Exercise Editor */
-.mobile-workout-stepper {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0.5rem 0.25rem 0.85rem;
-}
-
-.mobile-step-btn {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.28rem;
-  background: transparent;
-  border: none;
-  padding: 0;
-  cursor: pointer;
-  flex-shrink: 0;
-}
-
-.mobile-step-circle {
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.8rem;
-  font-weight: 700;
-  background-color: var(--bg-card);
-  color: var(--text-muted);
-  border: 1.5px solid var(--border-color);
-  transition: all 0.2s ease;
-}
-
-.mobile-step-btn.is-active .mobile-step-circle,
-.mobile-step-btn.is-done .mobile-step-circle {
-  background-color: var(--primary-green);
-  color: #ffffff;
-  border-color: var(--primary-green);
-  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.35);
-}
-
-.mobile-step-label {
-  font-size: 0.72rem;
-  font-weight: 600;
-  color: var(--text-muted);
-}
-
-.mobile-step-btn.is-active .mobile-step-label,
-.mobile-step-btn.is-done .mobile-step-label {
-  color: var(--primary-green);
-}
-
-.mobile-step-line {
-  flex: 1;
-  height: 2px;
-  background-color: var(--border-color);
-  margin: -1.15rem 0.5rem 0;
-  border-radius: 999px;
-  transition: background-color 0.2s ease;
-}
-
-.mobile-step-line.is-done {
-  background-color: var(--primary-green);
-}
-
+/* Mobile Workout Form Collapsible Sections & Inline Exercise Editor */
 .mobile-accordion-trigger {
   width: 100%;
   background: transparent;

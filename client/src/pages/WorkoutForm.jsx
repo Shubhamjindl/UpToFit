@@ -92,10 +92,8 @@ const WorkoutForm = () => {
   const formRef = useRef(null);
   const exNameInputRefs = useRef({});
   const focusAnchorRefs = useRef({});
-  const notesSectionRef = useRef(null);
 
   // Mobile progressive layout state (accordion sections + inline single-exercise editor)
-  const [mobileStep, setMobileStep] = useState(isEditMode ? 2 : 1);
   const [mobileDetailsOpen, setMobileDetailsOpen] = useState(!isEditMode);
   const [mobileNotesOpen, setMobileNotesOpen] = useState(false);
   const [mobileEditingIndex, setMobileEditingIndex] = useState(null);
@@ -295,7 +293,6 @@ const WorkoutForm = () => {
       setMobileEditSnapshot({ index: nextIdx, data: { ...newEx }, isNew: true });
       setMobileEditingIndex(nextIdx);
     }
-    setMobileStep(2);
     setActiveDropdownIndex(null);
   };
 
@@ -303,7 +300,6 @@ const WorkoutForm = () => {
   const handleMobileStartEdit = (index) => {
     setMobileEditSnapshot({ index, data: { ...exercises[index] }, isNew: false });
     setMobileEditingIndex(index);
-    setMobileStep(2);
     setActiveDropdownIndex(null);
   };
 
@@ -572,7 +568,6 @@ const WorkoutForm = () => {
     if (!name.trim() || !date || !duration || Number(duration) <= 0 || Number(duration) > 1440) {
       if (!mobileDetailsOpen) {
         setMobileDetailsOpen(true);
-        setMobileStep(1);
         requestAnimationFrame(() => {
           formRef.current?.reportValidity();
         });
@@ -596,7 +591,6 @@ const WorkoutForm = () => {
         if (isMobileViewport && mobileEditingIndex !== idx) {
           setMobileEditSnapshot({ index: idx, data: { ...ex }, isNew: false });
           setMobileEditingIndex(idx);
-          setMobileStep(2);
           requestAnimationFrame(() => {
             const anchorEl = focusAnchorRefs.current[idx];
             if (anchorEl) {
@@ -744,51 +738,6 @@ const WorkoutForm = () => {
         </div>
       )}
 
-      {/* Mobile 3-Step Indicator */}
-      <div className="d-md-none mobile-workout-stepper" role="tablist" aria-label="Workout form steps">
-        <button
-          type="button"
-          className={`mobile-step-btn ${mobileStep === 1 ? 'is-active' : ''} ${name.trim() && Number(duration) > 0 ? 'is-done' : ''}`}
-          onClick={() => {
-            setMobileStep(1);
-            setMobileDetailsOpen(true);
-            setMobileNotesOpen(false);
-          }}
-        >
-          <span className="mobile-step-circle">1</span>
-          <span className="mobile-step-label">Details</span>
-        </button>
-        <div className={`mobile-step-line ${name.trim() && Number(duration) > 0 ? 'is-done' : ''}`} />
-        <button
-          type="button"
-          className={`mobile-step-btn ${mobileStep === 2 ? 'is-active' : ''} ${exercises.some((ex) => (ex.name || '').trim()) ? 'is-done' : ''}`}
-          onClick={() => {
-            setMobileStep(2);
-            setMobileDetailsOpen(false);
-            setMobileNotesOpen(false);
-          }}
-        >
-          <span className="mobile-step-circle">2</span>
-          <span className="mobile-step-label">Exercises</span>
-        </button>
-        <div className={`mobile-step-line ${exercises.some((ex) => (ex.name || '').trim()) ? 'is-done' : ''}`} />
-        <button
-          type="button"
-          className={`mobile-step-btn ${mobileStep === 3 ? 'is-active' : ''}`}
-          onClick={() => {
-            setMobileStep(3);
-            setMobileDetailsOpen(false);
-            setMobileNotesOpen(true);
-            requestAnimationFrame(() => {
-              notesSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            });
-          }}
-        >
-          <span className="mobile-step-circle">3</span>
-          <span className="mobile-step-label">Review</span>
-        </button>
-      </div>
-
       <form ref={formRef} noValidate onSubmit={handleSubmit}>
         <div className="card card-fittrack p-3 p-md-5 mb-3 mb-md-4">
           {/* Desktop Heading */}
@@ -798,11 +747,7 @@ const WorkoutForm = () => {
           <button
             type="button"
             className="mobile-accordion-trigger d-md-none mb-2"
-            onClick={() => {
-              const next = !mobileDetailsOpen;
-              setMobileDetailsOpen(next);
-              if (next) setMobileStep(1);
-            }}
+            onClick={() => setMobileDetailsOpen((prev) => !prev)}
             aria-expanded={mobileDetailsOpen}
           >
             <div className="d-flex align-items-center gap-2 min-w-0">
@@ -1420,15 +1365,11 @@ const WorkoutForm = () => {
           </div>
 
           {/* Notes & Reflections Section (placed at the end after exercises; collapsible on mobile) */}
-          <div ref={notesSectionRef} className="pt-3 pt-md-4 border-top mt-3 mt-md-4">
+          <div className="pt-3 pt-md-4 border-top mt-3 mt-md-4">
             <button
               type="button"
               className="mobile-accordion-trigger d-md-none mb-2"
-              onClick={() => {
-                const next = !mobileNotesOpen;
-                setMobileNotesOpen(next);
-                if (next) setMobileStep(3);
-              }}
+              onClick={() => setMobileNotesOpen((prev) => !prev)}
               aria-expanded={mobileNotesOpen}
             >
               <div className="d-flex align-items-center gap-2 min-w-0">
