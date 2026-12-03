@@ -98,7 +98,7 @@ export const computeMuscleFocusStats = (workouts, focusCategory = 'all', focusTi
     const matchedInWorkout = new Set();
 
     (w.exercises || []).forEach((ex) => {
-      const rawPrimary = getPrimaryMuscleGroup(ex);
+      const rawPrimary = getPrimaryMuscleGroup(ex, wType);
       if (!rawPrimary) return;
 
       if (focusCategory === 'all') {

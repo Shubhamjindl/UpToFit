@@ -298,7 +298,7 @@
           ]
         },
         {
-          "name": "07. Create Workout (Cardio / Running)",
+          "name": "07. Create Workout (Cardio)",
           "request": {
             "method": "POST",
             "header": [
@@ -313,7 +313,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"5K Sunset Tempo Run\",\n  \"type\": \"Running\",\n  \"date\": \"2026-11-14T11:37:59.679Z\",\n  \"duration\": 32,\n  \"notes\": \"Maintained 5:15/km pace throughout.\",\n  \"exercises\": []\n}"
+              "raw": "{\n  \"name\": \"5K Sunset Tempo Run\",\n  \"type\": \"Cardio\",\n  \"date\": \"2026-11-14T11:37:59.679Z\",\n  \"duration\": 32,\n  \"notes\": \"Maintained 5:15/km pace throughout.\",\n  \"exercises\": []\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/workouts",

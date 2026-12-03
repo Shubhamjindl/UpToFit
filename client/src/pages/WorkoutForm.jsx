@@ -130,7 +130,7 @@ const WorkoutForm = () => {
             (w.exercises || []).forEach((e) => {
               if (e.name) {
                 const trimmed = e.name.trim();
-                const isPreset = Boolean(findPresetExercise(trimmed));
+                const isPreset = Boolean(findPresetExercise(trimmed, wCat));
                 if (!isPreset) {
                   const key = `${wCat}::${trimmed.toLowerCase()}`;
                   const tag = e.muscleGroup && allowedTags.includes(e.muscleGroup.trim()) ? e.muscleGroup.trim() : '';
@@ -257,9 +257,9 @@ const WorkoutForm = () => {
 
       if (field === 'name') {
         const trimmed = (value || '').trim();
-        const preset = findPresetExercise(trimmed);
+        const preset = findPresetExercise(trimmed, type);
         if (preset) {
-          updated.muscleGroup = getPrimaryMuscleGroup({ name: preset.name }) || '';
+          updated.muscleGroup = getPrimaryMuscleGroup({ name: preset.name }, type) || '';
         } else {
           const savedCustom = customExercises.find(
             (ce) =>
@@ -427,7 +427,7 @@ const WorkoutForm = () => {
 
     for (const ex of filledExercises) {
       const trimmedName = ex.name.trim();
-      const isPreset = Boolean(findPresetExercise(trimmedName));
+      const isPreset = Boolean(findPresetExercise(trimmedName, type));
       const tag = (ex.muscleGroup || '').trim();
       if (!isPreset && (!tag || !categoryTags.includes(tag))) {
         setError(`Please select a Target Focus tag for "${trimmedName}".`);
@@ -436,7 +436,7 @@ const WorkoutForm = () => {
     }
 
     const validExercises = filledExercises.map((ex) => {
-      const primaryMuscle = getPrimaryMuscleGroup(ex) || (ex.muscleGroup ? ex.muscleGroup.trim() : '');
+      const primaryMuscle = getPrimaryMuscleGroup(ex, type) || (ex.muscleGroup ? ex.muscleGroup.trim() : '');
       return {
         name: ex.name.trim(),
         sets: Number(ex.sets) > 0 ? Number(ex.sets) : 1,
@@ -829,7 +829,7 @@ const WorkoutForm = () => {
 
                       {/* Target Muscle Row across ALL Workout Categories */}
                       {ex.name && ex.name.trim() !== '' && (() => {
-                        const preset = findPresetExercise(ex.name);
+                        const preset = findPresetExercise(ex.name, type);
                         if (preset && preset.muscles) {
                           const muscleTags = preset.muscles.split(',').map((m) => m.trim()).filter(Boolean);
                           return (

@@ -226,7 +226,7 @@ const collection = {
           ]
         },
         {
-          name: "07. Create Workout (Cardio / Running)",
+          name: "07. Create Workout (Cardio)",
           request: {
             method: "POST",
             header: [
@@ -237,7 +237,7 @@ const collection = {
               mode: "raw",
               raw: JSON.stringify({
                 name: "5K Sunset Tempo Run",
-                type: "Running",
+                type: "Cardio",
                 date: new Date(Date.now() - 86400000).toISOString(),
                 duration: 32,
                 notes: "Maintained 5:15/km pace throughout.",

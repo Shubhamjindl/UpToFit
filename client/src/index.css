@@ -325,12 +325,6 @@ a {
   border: 1px solid #bfdbfe;
 }
 
-.badge-type-HIIT {
-  background-color: #fff1f2;
-  color: #e11d48;
-  border: 1px solid #fecdd3;
-}
-
 .badge-type-Yoga {
   background-color: #faf5ff;
   color: #9333ea;
@@ -812,12 +806,6 @@ a {
   background-color: rgba(59, 130, 246, 0.2);
   color: #60a5fa;
   border: 1px solid rgba(96, 165, 250, 0.4);
-}
-
-[data-theme="dark"] .badge-type-HIIT {
-  background-color: rgba(244, 63, 94, 0.2);
-  color: #fb7185;
-  border: 1px solid rgba(251, 113, 133, 0.4);
 }
 
 [data-theme="dark"] .badge-type-Yoga {

@@ -28,7 +28,7 @@ That's it! The collection **`UpToFit API Collection`** will appear in your left 
 - `04. Get Current User Profile (GET /api/auth/me)`
 - `05. Update Profile Details (PUT /api/auth/profile)`
 - `06. Create Workout - Strength (POST /api/workouts)` *(Auto-saves `{{workoutId}}`)*
-- `07. Create Workout - Cardio/Running (POST /api/workouts)`
+- `07. Create Workout - Cardio (POST /api/workouts)`
 - `08. Get All Workouts (GET /api/workouts)`
 - `09. Filter Workouts by Type (GET /api/workouts?type=Strength)`
 - `10. Search Workouts (GET /api/workouts?q=Bench)`

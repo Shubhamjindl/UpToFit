@@ -1020,11 +1020,16 @@ export const normalizeExerciseName = (name = '') => {
 };
 
 /**
- * Find matching preset by name or alias
+ * Find matching preset by name or alias (optionally scoped to a specific category)
  */
-export const findPresetExercise = (name = '') => {
+export const findPresetExercise = (name = '', category = null) => {
   if (!name) return null;
-  const direct = EXERCISE_DATABASE.find(
+  const pool =
+    category && category !== 'all'
+      ? EXERCISE_DATABASE.filter((e) => matchesCategory(e, category))
+      : EXERCISE_DATABASE;
+
+  const direct = pool.find(
     (e) => e.name.toLowerCase() === name.trim().toLowerCase()
   );
   if (direct) return direct;
@@ -1033,7 +1038,7 @@ export const findPresetExercise = (name = '') => {
   if (!normalized) return null;
 
   return (
-    EXERCISE_DATABASE.find((e) => {
+    pool.find((e) => {
       const eNorm = normalizeExerciseName(e.name);
       return eNorm === normalized || eNorm.includes(normalized) || normalized.includes(eNorm);
     }) || null
@@ -1087,13 +1092,13 @@ export const searchExercises = (query = '', category = null) => {
  * If user set an explicit muscleGroup (e.g. from 1-tap pills), uses that.
  * Otherwise, checks preset database and extracts the FIRST tag.
  */
-export const getPrimaryMuscleGroup = (ex) => {
+export const getPrimaryMuscleGroup = (ex, category = null) => {
   if (!ex) return null;
   const explicit = typeof ex === 'string' ? '' : (ex.muscleGroup || '').trim();
   if (explicit) return explicit;
 
   const exName = typeof ex === 'string' ? ex : (ex.name || '').trim();
-  const preset = findPresetExercise(exName);
+  const preset = findPresetExercise(exName, category);
   if (preset && preset.muscles) {
     const firstTag = preset.muscles.split(',')[0].trim();
     return firstTag;
