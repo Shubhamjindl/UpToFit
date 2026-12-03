@@ -317,13 +317,16 @@ const Analytics = () => {
                     />
                     <Tooltip
                       isAnimationActive={false}
-                      cursor={{ fill: 'rgba(16, 185, 129, 0.06)' }}
+                      cursor={{ fill: 'rgba(16, 185, 129, 0.08)' }}
                       wrapperStyle={{ outline: 'none', pointerEvents: 'none' }}
                       content={({ active, payload }) => {
                         if (active && payload && payload.length) {
                           const item = payload[0].payload;
                           return (
-                            <div className="card-fittrack p-2.5 shadow-md small rounded-3" style={{ minWidth: 145 }}>
+                            <div
+                              className="card-fittrack shadow-md small rounded-3"
+                              style={{ minWidth: 165, padding: '10px 14px' }}
+                            >
                               <div className="fw-bold text-primary-custom mb-1">{item.tooltipTitle || item.label}</div>
                               <div className="text-emerald fw-semibold">
                                 Workouts: {item.workouts}
@@ -344,7 +347,7 @@ const Analytics = () => {
                       fill="#10b981"
                       radius={[4, 4, 0, 0]}
                       maxBarSize={42}
-                      activeBar={{ fill: '#34d399', stroke: '#10b981', strokeWidth: 1 }}
+                      activeBar={{ fill: '#34d399', stroke: '#6ee7b7', strokeWidth: 1.5 }}
                     >
                       <LabelList
                         dataKey="workouts"
@@ -675,13 +678,24 @@ const Analytics = () => {
                           onMouseEnter={(_, idx) => setHoveredPieIndex(idx)}
                           onMouseLeave={() => setHoveredPieIndex(null)}
                         >
-                          {typeDistribution.map((entry, idx) => (
-                            <Cell
-                              key={`cell-${idx}`}
-                              fill={TYPE_COLORS[entry.name] || DEFAULT_COLORS[idx % DEFAULT_COLORS.length]}
-                              style={{ cursor: 'pointer', outline: 'none' }}
-                            />
-                          ))}
+                          {typeDistribution.map((entry, idx) => {
+                            const sliceColor = TYPE_COLORS[entry.name] || DEFAULT_COLORS[idx % DEFAULT_COLORS.length];
+                            const isHovered = hoveredPieIndex === idx;
+                            const isDimmed = hoveredPieIndex !== null && !isHovered;
+                            return (
+                              <Cell
+                                key={`cell-${idx}`}
+                                fill={sliceColor}
+                                opacity={isDimmed ? 0.48 : 1}
+                                style={{
+                                  cursor: 'pointer',
+                                  outline: 'none',
+                                  transition: 'opacity 0.18s ease, filter 0.18s ease',
+                                  filter: isHovered ? `brightness(1.16) drop-shadow(0 0 8px ${sliceColor}80)` : 'none',
+                                }}
+                              />
+                            );
+                          })}
                         </Pie>
                       </PieChart>
                     </ResponsiveContainer>
@@ -689,45 +703,63 @@ const Analytics = () => {
                     {hoveredPieIndex !== null && typeDistribution[hoveredPieIndex] && createPortal((() => {
                       const slice = typeDistribution[hoveredPieIndex];
                       const sliceColor = TYPE_COLORS[slice.name] || DEFAULT_COLORS[hoveredPieIndex % DEFAULT_COLORS.length];
-                      const placeAbove = pieCursor.y > 180;
-                      const safeLeft =
-                        typeof window !== 'undefined'
-                          ? Math.min(pieCursor.x + 14, window.innerWidth - 260)
-                          : pieCursor.x + 14;
+                      const placeAbove = pieCursor.y > 220;
+                      const flipLeft = typeof window !== 'undefined' && pieCursor.x + 330 > window.innerWidth;
+                      const transformParts = [
+                        flipLeft ? 'translateX(-100%)' : '',
+                        placeAbove ? 'translateY(-100%)' : '',
+                      ]
+                        .filter(Boolean)
+                        .join(' ');
                       return (
                         <div
-                          className="card-fittrack p-2.5 shadow-lg rounded-3 small"
+                          className="card-fittrack shadow-lg rounded-3"
                           style={{
                             position: 'fixed',
-                            left: Math.max(10, safeLeft),
+                            left: flipLeft ? Math.max(12, pieCursor.x - 14) : pieCursor.x + 14,
                             top: placeAbove ? pieCursor.y - 14 : pieCursor.y + 18,
-                            transform: placeAbove ? 'translateY(-100%)' : 'none',
+                            transform: transformParts || 'none',
                             zIndex: 99999,
                             pointerEvents: 'none',
-                            minWidth: 195,
-                            maxWidth: 250,
+                            minWidth: 255,
+                            maxWidth: 320,
+                            padding: '13px 16px',
+                            fontSize: '0.84rem',
                           }}
                         >
-                          <div className="d-flex align-items-center justify-content-between gap-2 mb-1">
-                            <span className="d-inline-flex align-items-center gap-1.5 fw-bold text-primary-custom">
+                          <div
+                            className="d-flex align-items-center justify-content-between mb-2"
+                            style={{ gap: '14px' }}
+                          >
+                            <span
+                              className="d-inline-flex align-items-center fw-bold text-primary-custom"
+                              style={{ gap: '8px' }}
+                            >
                               <span
                                 className="rounded-circle d-inline-block flex-shrink-0"
-                                style={{ width: 8, height: 8, backgroundColor: sliceColor }}
+                                style={{ width: 9, height: 9, backgroundColor: sliceColor }}
                               />
                               <span>{slice.name}</span>
                             </span>
-                            <span className="fw-semibold text-nowrap" style={{ color: sliceColor, fontSize: '0.78rem' }}>
+                            <span className="fw-semibold text-nowrap" style={{ color: sliceColor, fontSize: '0.82rem' }}>
                               {slice.value} {slice.value === 1 ? 'workout' : 'workouts'} ({slice.percentage || 0}%)
                             </span>
                           </div>
-                          <div className="pt-1.5 mt-1" style={{ borderTop: '1px solid var(--border-color)' }}>
+                          <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: '8px' }}>
                             {slice.exercises && slice.exercises.length > 0 ? (
-                              <ul className="list-unstyled mb-0 d-flex flex-column gap-1" style={{ fontSize: '0.76rem' }}>
+                              <ul
+                                className="list-unstyled mb-0 d-flex flex-column"
+                                style={{ fontSize: '0.82rem', gap: '5px' }}
+                              >
                                 {slice.exercises.slice(0, 6).map((exItem) => {
                                   const exName = typeof exItem === 'string' ? exItem : exItem.name;
                                   const exCount = typeof exItem === 'string' ? null : exItem.count;
                                   return (
-                                    <li key={exName} className="d-flex align-items-center justify-content-between gap-3">
+                                    <li
+                                      key={exName}
+                                      className="d-flex align-items-center justify-content-between"
+                                      style={{ gap: '16px' }}
+                                    >
                                       <span className="text-primary-custom text-truncate">• {exName}</span>
                                       {exCount !== null && (
                                         <span className="text-muted fw-semibold flex-shrink-0">{exCount}×</span>
@@ -736,11 +768,13 @@ const Analytics = () => {
                                   );
                                 })}
                                 {slice.exercises.length > 6 && (
-                                  <li className="text-muted">+{slice.exercises.length - 6} more</li>
+                                  <li className="text-muted" style={{ fontSize: '0.78rem' }}>
+                                    +{slice.exercises.length - 6} more
+                                  </li>
                                 )}
                               </ul>
                             ) : (
-                              <div className="text-muted" style={{ fontSize: '0.74rem' }}>
+                              <div className="text-muted" style={{ fontSize: '0.8rem' }}>
                                 No specific exercises logged
                               </div>
                             )}
