@@ -1,5 +1,79 @@
 const Workout = require('../models/Workout');
 
+const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const FULL_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+// Build 4 rolling 7-day buckets anchored to a target end date
+const build4WeekBuckets = (anchorDate, workouts) => {
+  const buckets = [];
+  for (let i = 3; i >= 0; i--) {
+    const end = new Date(anchorDate);
+    end.setDate(end.getDate() - i * 7);
+    end.setHours(23, 59, 59, 999);
+
+    const start = new Date(end);
+    start.setDate(start.getDate() - 6);
+    start.setHours(0, 0, 0, 0);
+
+    const matches = workouts.filter((w) => {
+      const d = new Date(w.date);
+      return d >= start && d <= end;
+    });
+
+    const startLabel = start.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    const endLabel = end.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
+    buckets.push({
+      label: endLabel,
+      tooltipTitle: `${startLabel} – ${endLabel}`,
+      workouts: matches.length,
+      totalDuration: matches.reduce((sum, w) => sum + (w.duration || 0), 0),
+    });
+  }
+  return buckets;
+};
+
+// Build frequency views: Last Active Period (4w), Last 4 Weeks, and Last 4 Months
+const buildFrequencyByPeriod = (workouts, today) => {
+  const latestAnchor =
+    workouts.length > 0
+      ? new Date(Math.max(...workouts.map((w) => new Date(w.date).getTime())))
+      : today;
+
+  const activePeriod = build4WeekBuckets(latestAnchor, workouts);
+  const last4Weeks = build4WeekBuckets(today, workouts);
+
+  const monthBuckets = [];
+  const monthMap4 = {};
+  for (let i = 3; i >= 0; i--) {
+    const d = new Date(today.getFullYear(), today.getMonth() - i, 1);
+    const key = `${SHORT_MONTHS[d.getMonth()]} ${d.getFullYear().toString().slice(2)}`;
+    const entry = {
+      label: key,
+      tooltipTitle: `${FULL_MONTHS[d.getMonth()]} ${d.getFullYear()}`,
+      workouts: 0,
+      totalDuration: 0,
+    };
+    monthMap4[key] = entry;
+    monthBuckets.push(entry);
+  }
+
+  workouts.forEach((w) => {
+    const wDate = new Date(w.date);
+    const key = `${SHORT_MONTHS[wDate.getMonth()]} ${wDate.getFullYear().toString().slice(2)}`;
+    if (monthMap4[key]) {
+      monthMap4[key].workouts += 1;
+      monthMap4[key].totalDuration += w.duration || 0;
+    }
+  });
+
+  return {
+    activePeriod,
+    last4Weeks,
+    last4Months: monthBuckets,
+  };
+};
+
 // @desc    Get detailed progress analytics (frequency, duration trends, type distribution, exercise weight progression)
 // @route   GET /api/analytics
 // @access  Private
@@ -12,19 +86,21 @@ const getAnalytics = async (req, res) => {
 
     // Initialize past 6 months
     const monthMap = {};
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     const today = new Date();
     for (let i = 5; i >= 0; i--) {
       const d = new Date(today.getFullYear(), today.getMonth() - i, 1);
-      const key = `${months[d.getMonth()]} ${d.getFullYear().toString().slice(2)}`;
+      const key = `${SHORT_MONTHS[d.getMonth()]} ${d.getFullYear().toString().slice(2)}`;
       monthMap[key] = { month: key, workouts: 0, totalDuration: 0 };
     }
+
+    const frequencyByPeriod = buildFrequencyByPeriod(workouts, today);
 
     if (workouts.length === 0) {
       return res.json({
         success: true,
         data: {
           frequency: Object.values(monthMap),
+          frequencyByPeriod,
           durationTrends: [],
           typeDistribution: [],
           distinctExercises: [],
@@ -124,7 +200,7 @@ const getAnalytics = async (req, res) => {
     // 3. Frequency by Month / Week (last 6 months)
     workouts.forEach((w) => {
       const wDate = new Date(w.date);
-      const key = `${months[wDate.getMonth()]} ${wDate.getFullYear().toString().slice(2)}`;
+      const key = `${SHORT_MONTHS[wDate.getMonth()]} ${wDate.getFullYear().toString().slice(2)}`;
       if (monthMap[key]) {
         monthMap[key].workouts += 1;
         monthMap[key].totalDuration += w.duration || 0;
@@ -183,6 +259,7 @@ const getAnalytics = async (req, res) => {
       success: true,
       data: {
         frequency,
+        frequencyByPeriod,
         durationTrends: durationTrends.slice(-20), // Last 20 workouts for clean line chart
         typeDistribution,
         distinctExercises,

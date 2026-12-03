@@ -282,14 +282,29 @@ async function runTests() {
     headers: { Authorization: `Bearer ${token1}` },
   });
   const dashData = await dashRes.json();
-  assert(dashRes.status === 200 && dashData.data?.totalWorkouts === 2, 'GET /api/dashboard (Summary Dashboard)', `Workouts: ${dashData.data?.totalWorkouts}, Time: ${dashData.data?.totalDuration}m, Exercises: ${dashData.data?.totalExercises}`);
+  assert(
+    dashRes.status === 200 &&
+      dashData.data?.totalWorkouts === 2 &&
+      dashData.data?.streak?.currentStreak >= 1 &&
+      Array.isArray(dashData.data?.focusWorkouts),
+    'GET /api/dashboard (Summary Dashboard, Streak & Focus Workouts)',
+    `Workouts: ${dashData.data?.totalWorkouts}, Streak: ${dashData.data?.streak?.currentStreak}d, Time: ${dashData.data?.totalDuration}m`
+  );
 
   // 5b. GET /api/analytics
   const analyticsRes = await fetch(`${baseUrl}/analytics?exercise=Barbell%20Bench%20Press`, {
     headers: { Authorization: `Bearer ${token1}` },
   });
   const analyticsData = await analyticsRes.json();
-  assert(analyticsRes.status === 200 && analyticsData.data?.typeDistribution?.length >= 2, 'GET /api/analytics (Type Distribution & Exercise Tracking)', `${analyticsData.data?.typeDistribution?.length} categories`);
+  assert(
+    analyticsRes.status === 200 &&
+      analyticsData.data?.typeDistribution?.length >= 2 &&
+      analyticsData.data?.frequencyByPeriod?.activePeriod?.length === 4 &&
+      analyticsData.data?.frequencyByPeriod?.last4Weeks?.length === 4 &&
+      analyticsData.data?.frequencyByPeriod?.last4Months?.length === 4,
+    'GET /api/analytics (Frequency Periods, Type Distribution & Exercise Tracking)',
+    `${analyticsData.data?.typeDistribution?.length} categories, 3 period windows`
+  );
 
   // 5c. GET /api/profile
   const profileRes = await fetch(`${baseUrl}/profile`, {

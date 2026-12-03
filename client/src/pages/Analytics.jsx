@@ -12,6 +12,7 @@ import {
   YAxis,
   Tooltip,
   CartesianGrid,
+  LabelList,
 } from 'recharts';
 import { useAuth } from '../context/AuthContext';
 import StatCard from '../components/StatCard';
@@ -23,6 +24,7 @@ import {
   FlameIcon,
   TrophyIcon,
   ActivityIcon,
+  TrendingUpIcon,
 } from '../components/Icons';
 
 const formatChartDate = (dateVal) => {
@@ -58,6 +60,7 @@ const Analytics = () => {
   const { token } = useAuth();
   const [data, setData] = useState(null);
   const [selectedExercise, setSelectedExercise] = useState('');
+  const [freqTab, setFreqTab] = useState('active'); // 'active' | '4weeks' | '4months'
   const [exerciseProgress, setExerciseProgress] = useState([]);
   const [exDropdownOpen, setExDropdownOpen] = useState(false);
   const exDropdownRef = useRef(null);
@@ -171,9 +174,37 @@ const Analytics = () => {
   }
 
   const summary = data?.summary || {};
-  const frequency = data?.frequency || [];
+  const frequencyByPeriod = data?.frequencyByPeriod || {};
   const typeDistribution = data?.typeDistribution || [];
   const distinctExercises = data?.distinctExercises || [];
+
+  const FREQ_TABS = {
+    active: {
+      label: 'Active Period',
+      subtitle: 'Sessions per week (Last Active Period)',
+      avgLabel: 'Weekly Avg:',
+      data: frequencyByPeriod.activePeriod || [],
+    },
+    '4weeks': {
+      label: '4 Weeks',
+      subtitle: 'Sessions per week (Last 4 Weeks)',
+      avgLabel: 'Weekly Avg:',
+      data: frequencyByPeriod.last4Weeks || [],
+    },
+    '4months': {
+      label: '4 Months',
+      subtitle: 'Monthly workout sessions (Last 4 Months)',
+      avgLabel: 'Monthly Avg:',
+      data: frequencyByPeriod.last4Months || [],
+    },
+  };
+
+  const currentFreq = FREQ_TABS[freqTab] || FREQ_TABS.active;
+  const freqChartData = currentFreq.data;
+  const freqAvg =
+    freqChartData.length > 0
+      ? (freqChartData.reduce((sum, item) => sum + (item.workouts || 0), 0) / freqChartData.length).toFixed(1)
+      : '0.0';
 
   return (
     <div className="container py-4 animate-fade-in">
@@ -234,39 +265,111 @@ const Analytics = () => {
 
       {/* Row 1: 2 Big Charts Side by Side (50% / 50%) with generous spacing */}
       <div className="row g-4 mb-4 pb-2">
-        {/* Chart 1: Workout Frequency (Last 6 Months) */}
+        {/* Chart 1: Workout Frequency (Active Period / 4 Weeks / 4 Months) */}
         <div className="col-12 col-lg-6">
-          <div className="card card-fittrack p-4 h-100">
-            <div className="d-flex align-items-center mb-3" style={{ gap: '0.65rem' }}>
-              <div className="p-1.5 rounded-2 bg-emerald-subtle text-emerald d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: 32, height: 32 }}>
-                <BarChartIcon size={16} />
+          <div className="card card-fittrack p-4 h-100 d-flex flex-column justify-content-between">
+            <div>
+              <div className="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-3">
+                <div className="d-flex align-items-center" style={{ gap: '0.65rem' }}>
+                  <div className="p-1.5 rounded-2 bg-emerald-subtle text-emerald d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: 32, height: 32 }}>
+                    <BarChartIcon size={16} />
+                  </div>
+                  <div>
+                    <h5 className="fw-semibold text-primary-custom mb-0" style={{ fontSize: '0.98rem', fontWeight: 600 }}>
+                      Workout Frequency
+                    </h5>
+                    <p className="text-muted smaller mb-0">
+                      {currentFreq.subtitle}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Pill Selector */}
+                <div className="freq-pill-group flex-shrink-0" role="tablist" aria-label="Workout frequency timeframe">
+                  {Object.entries(FREQ_TABS).map(([key, cfg]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => setFreqTab(key)}
+                      className={`freq-pill-btn ${freqTab === key ? 'active' : ''}`}
+                    >
+                      {cfg.label}
+                    </button>
+                  ))}
+                </div>
               </div>
-              <div>
-                <h5 className="fw-semibold text-primary-custom mb-0" style={{ fontSize: '0.98rem', fontWeight: 600 }}>
-                  Workout Frequency (Last 6 Months)
-                </h5>
-                <p className="text-muted smaller mb-0">
-                  Number of workout sessions completed per month
-                </p>
+
+              <div style={{ width: '100%', height: 240 }}>
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart
+                    data={freqChartData}
+                    margin={{ top: 20, right: 15, left: -5, bottom: 0 }}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(148, 163, 184, 0.15)" />
+                    <XAxis dataKey="label" stroke="#94a3b8" fontSize={11} tickLine={false} />
+                    <YAxis
+                      stroke="#94a3b8"
+                      fontSize={11}
+                      tickLine={false}
+                      allowDecimals={false}
+                      domain={[0, (dataMax) => Math.max(8, Math.ceil((dataMax + 1) / 2) * 2)]}
+                    />
+                    <Tooltip
+                      isAnimationActive={false}
+                      cursor={{ fill: 'rgba(16, 185, 129, 0.06)' }}
+                      wrapperStyle={{ outline: 'none', pointerEvents: 'none' }}
+                      content={({ active, payload }) => {
+                        if (active && payload && payload.length) {
+                          const item = payload[0].payload;
+                          return (
+                            <div className="card-fittrack p-2.5 shadow-md small rounded-3" style={{ minWidth: 145 }}>
+                              <div className="fw-bold text-primary-custom mb-1">{item.tooltipTitle || item.label}</div>
+                              <div className="text-emerald fw-semibold">
+                                Workouts: {item.workouts}
+                              </div>
+                              {typeof item.totalDuration === 'number' && (
+                                <div className="text-muted smaller">
+                                  Duration: {item.totalDuration} mins
+                                </div>
+                              )}
+                            </div>
+                          );
+                        }
+                        return null;
+                      }}
+                    />
+                    <Bar
+                      dataKey="workouts"
+                      fill="#10b981"
+                      radius={[4, 4, 0, 0]}
+                      maxBarSize={42}
+                      activeBar={{ fill: '#34d399', stroke: '#10b981', strokeWidth: 1 }}
+                    >
+                      <LabelList
+                        dataKey="workouts"
+                        position="top"
+                        fill="var(--text-primary)"
+                        fontSize={11}
+                        fontWeight={700}
+                        offset={5}
+                      />
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
               </div>
             </div>
 
-            <div style={{ width: '100%', height: 260 }}>
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart
-                  data={frequency}
-                  margin={{ top: 15, right: 15, left: -5, bottom: 0 }}
-                >
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(148, 163, 184, 0.15)" />
-                  <XAxis dataKey="month" stroke="#94a3b8" fontSize={11} tickLine={false} />
-                  <YAxis stroke="#94a3b8" fontSize={11} tickLine={false} allowDecimals={false} />
-                  <Tooltip
-                    formatter={(val) => [`${val} workouts`, 'Sessions']}
-                    cursor={{ fill: 'rgba(16, 185, 129, 0.05)' }}
-                  />
-                  <Bar dataKey="workouts" fill="#10b981" radius={[4, 4, 0, 0]} maxBarSize={42} />
-                </BarChart>
-              </ResponsiveContainer>
+            <div
+              className="smaller text-muted pt-3 mt-3 border-top d-flex align-items-center"
+              style={{ fontSize: '0.8rem', borderColor: 'var(--border-color)' }}
+            >
+              <span className="d-inline-flex align-items-center text-nowrap" style={{ gap: '0.5rem' }}>
+                <TrendingUpIcon size={13} className="text-muted flex-shrink-0" />
+                <span>
+                  <span className="text-muted">{currentFreq.avgLabel}&nbsp;</span>
+                  <strong className="text-primary-custom fw-bold">{freqAvg} workouts</strong>
+                </span>
+              </span>
             </div>
           </div>
         </div>

@@ -121,6 +121,76 @@ const getDashboardStats = async (req, res) => {
       }
     });
 
+    // Calculate Training Streak (real-time relative to today, allowing 1 rest day)
+    let streak = { currentStreak: 0, bestStreak: 0, isActive: false };
+    if (allWorkouts.length > 0) {
+      const dateSet = new Set(
+        allWorkouts.map((w) => {
+          const d = new Date(w.date);
+          return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        })
+      );
+      const sortedDates = Array.from(dateSet).sort();
+
+      if (sortedDates.length > 0) {
+        let best = 1;
+        let currentRun = 1;
+        for (let i = 1; i < sortedDates.length; i++) {
+          const prev = new Date(sortedDates[i - 1]);
+          const curr = new Date(sortedDates[i]);
+          const diff = Math.round((curr - prev) / (1000 * 60 * 60 * 24));
+          if (diff <= 2) {
+            currentRun += diff;
+          } else {
+            currentRun = 1;
+          }
+          if (currentRun > best) best = currentRun;
+        }
+
+        const todayMidnight = new Date(now);
+        todayMidnight.setHours(0, 0, 0, 0);
+        const latestDate = new Date(sortedDates[sortedDates.length - 1]);
+        latestDate.setHours(0, 0, 0, 0);
+        const daysSinceLatest = Math.max(0, Math.round((todayMidnight - latestDate) / (1000 * 60 * 60 * 24)));
+
+        let currentStreak = 0;
+        let isActive = false;
+        if (daysSinceLatest <= 2) {
+          isActive = true;
+          currentStreak = 1;
+          for (let i = sortedDates.length - 1; i > 0; i--) {
+            const curr = new Date(sortedDates[i]);
+            const prev = new Date(sortedDates[i - 1]);
+            const diff = Math.round((curr - prev) / (1000 * 60 * 60 * 24));
+            if (diff <= 2) {
+              currentStreak += diff;
+            } else {
+              break;
+            }
+          }
+        }
+
+        streak = {
+          currentStreak,
+          bestStreak: Math.max(best, currentStreak),
+          isActive,
+        };
+      }
+    }
+
+    // Lightweight workout entries for Dashboard Frequently Trained calculations
+    const focusWorkouts = allWorkouts.map((w) => ({
+      date: w.date,
+      type: w.type,
+      name: w.name,
+      exercises: Array.isArray(w.exercises)
+        ? w.exercises.map((ex) => ({
+            name: ex.name,
+            muscleGroup: ex.muscleGroup,
+          }))
+        : [],
+    }));
+
     let volumeTrend = '0%';
     let volumeTrendDirection = 'neutral';
 
@@ -149,6 +219,8 @@ const getDashboardStats = async (req, res) => {
         thisWeekDuration,
         activityChart,
         recentWorkouts,
+        streak,
+        focusWorkouts,
       },
     });
   } catch (error) {

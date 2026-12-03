@@ -1485,6 +1485,40 @@ a {
   color: var(--text-primary);
 }
 
+/* Segmented Pill Selector for Analytics Workout Frequency */
+.freq-pill-group {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: 9999px;
+  background-color: var(--bg-section);
+  border: 1px solid var(--border-color);
+  gap: 2px;
+}
+
+.freq-pill-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.25rem 0.65rem;
+  border-radius: 9999px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.16s ease;
+}
+
+.freq-pill-btn:hover {
+  color: var(--text-primary);
+}
+
+.freq-pill-btn.active {
+  background-color: var(--primary-green);
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(16, 185, 129, 0.25);
+}
+
 /* Smart Search Exercise Dropdown & Posture Preview */
 .smart-exercise-dropdown {
   position: absolute;
@@ -1660,12 +1694,13 @@ a {
 
 .snapshot-sparkline-bg {
   position: absolute;
-  top: 0;
-  right: 0;
+  bottom: 52px;
+  right: 12px;
   width: 140px;
   height: 80px;
   pointer-events: none;
-  opacity: 0.6;
+  opacity: 0.22;
+  z-index: 0;
 }
 
 .snapshot-metric-item {

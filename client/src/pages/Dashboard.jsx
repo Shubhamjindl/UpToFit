@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ResponsiveContainer,
@@ -13,6 +13,7 @@ import { useAuth } from '../context/AuthContext';
 import StatCard from '../components/StatCard';
 import RecentWorkoutCard from '../components/RecentWorkoutCard';
 import WorkoutModal from '../components/WorkoutModal';
+import { computeMuscleFocusStats } from '../utils/workoutStats';
 import {
   DumbbellIcon,
   ClockIcon,
@@ -26,6 +27,10 @@ import {
   BarChartIcon,
   TargetIcon,
   TrendingUpIcon,
+  ActivityIcon,
+  TrophyIcon,
+  ZapIcon,
+  CrosshairIcon,
 } from '../components/Icons';
 
 const API_URL = import.meta.env.VITE_API_URL || '/api';
@@ -37,8 +42,17 @@ const Dashboard = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
+  // Frequently Trained filters
+  const [focusCategory, setFocusCategory] = useState('all');
+  const [focusTimeframe, setFocusTimeframe] = useState('all');
+
   // Modal state
   const [activeModalWorkout, setActiveModalWorkout] = useState(null);
+
+  const muscleFocusStats = useMemo(
+    () => computeMuscleFocusStats(stats?.focusWorkouts || [], focusCategory, focusTimeframe),
+    [stats?.focusWorkouts, focusCategory, focusTimeframe]
+  );
 
   const fetchDashboardData = async () => {
     try {
@@ -223,70 +237,241 @@ const Dashboard = () => {
         </div>
       </div>
 
-      {/* Weekly Activity & Fitness Snapshot Section */}
+      {/* Row 1: Weekly Activity (Left) + Frequently Trained Vertical (Right) */}
       <div className="row g-4 mb-4 pb-1">
         {/* Weekly Activity Bar Chart */}
-        <div className="col-12 col-lg-8">
-          <div className="card card-fittrack p-4 h-100">
-            <div className="d-flex justify-content-between align-items-center mb-3">
-              <div className="d-flex align-items-center gap-2">
-                <div className="p-1.5 rounded-2 bg-emerald-subtle text-emerald d-flex align-items-center justify-content-center">
-                  <BarChartIcon size={18} />
+        <div className="col-12 col-lg-7">
+          <div className="card card-fittrack p-4 h-100 d-flex flex-column justify-content-between">
+            <div>
+              <div className="d-flex justify-content-between align-items-center mb-3">
+                <div className="d-flex align-items-center gap-2">
+                  <div className="p-1.5 rounded-2 bg-emerald-subtle text-emerald d-flex align-items-center justify-content-center">
+                    <BarChartIcon size={18} />
+                  </div>
+                  <div>
+                    <h5 className="fw-semibold text-primary-custom mb-0" style={{ fontSize: '1rem', fontWeight: 600 }}>
+                      Weekly Activity
+                    </h5>
+                    <p className="text-muted smaller mb-0">
+                      Daily workout duration (minutes) for the last 7 days
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <h5 className="fw-semibold text-primary-custom mb-0" style={{ fontSize: '1rem', fontWeight: 600 }}>
-                    Weekly Activity
-                  </h5>
-                  <p className="text-muted smaller mb-0">
-                    Daily workout duration (minutes) for the last 7 days
-                  </p>
+                <div className="badge bg-light text-success border px-2.5 py-1 small fw-semibold">
+                  Last 7 Days
                 </div>
               </div>
-              <div className="badge bg-light text-success border px-2.5 py-1 small fw-semibold">
-                Last 7 Days
+
+              <div style={{ width: '100%', height: 260 }}>
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart
+                    data={stats?.activityChart || []}
+                    margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(148, 163, 184, 0.15)" />
+                    <XAxis
+                      dataKey="day"
+                      stroke="#94a3b8"
+                      fontSize={12}
+                      tickLine={false}
+                      axisLine={{ stroke: 'rgba(148, 163, 184, 0.2)' }}
+                    />
+                    <YAxis
+                      stroke="#94a3b8"
+                      fontSize={12}
+                      tickLine={false}
+                      axisLine={{ stroke: 'rgba(148, 163, 184, 0.2)' }}
+                    />
+                    <Tooltip
+                      content={<CustomTooltip />}
+                      isAnimationActive={false}
+                      cursor={{ fill: 'rgba(16, 185, 129, 0.05)' }}
+                      wrapperStyle={{ outline: 'none', pointerEvents: 'none' }}
+                    />
+
+                    <Bar
+                      dataKey="duration"
+                      fill="#10b981"
+                      radius={[6, 6, 0, 0]}
+                      maxBarSize={42}
+                    />
+                  </BarChart>
+                </ResponsiveContainer>
               </div>
-            </div>
-
-            <div style={{ width: '100%', height: 260 }}>
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart
-                  data={stats?.activityChart || []}
-                  margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
-                >
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(148, 163, 184, 0.15)" />
-                  <XAxis
-                    dataKey="day"
-                    stroke="#94a3b8"
-                    fontSize={12}
-                    tickLine={false}
-                    axisLine={{ stroke: 'rgba(148, 163, 184, 0.2)' }}
-                  />
-                  <YAxis
-                    stroke="#94a3b8"
-                    fontSize={12}
-                    tickLine={false}
-                    axisLine={{ stroke: 'rgba(148, 163, 184, 0.2)' }}
-                  />
-                  <Tooltip
-                    content={<CustomTooltip />}
-                    isAnimationActive={false}
-                    cursor={{ fill: 'rgba(16, 185, 129, 0.05)' }}
-                    wrapperStyle={{ outline: 'none', pointerEvents: 'none' }}
-                  />
-
-                  <Bar
-                    dataKey="duration"
-                    fill="#10b981"
-                    radius={[6, 6, 0, 0]}
-                    maxBarSize={42}
-                  />
-                </BarChart>
-              </ResponsiveContainer>
             </div>
           </div>
         </div>
 
-        {/* Fitness Snapshot Card */}
+        {/* Frequently Trained Card (Vertical Design on Right) */}
+        <div className="col-12 col-lg-5">
+          <div className="card card-fittrack p-4 h-100 d-flex flex-column justify-content-between">
+            <div>
+              <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                <div className="d-flex align-items-center gap-1.5 min-w-0">
+                  <div
+                    className="p-1 rounded-2 bg-emerald-subtle text-emerald d-flex align-items-center justify-content-center flex-shrink-0"
+                    style={{ width: 28, height: 28 }}
+                  >
+                    {focusCategory === 'Yoga' ? (
+                      <ActivityIcon size={15} />
+                    ) : focusCategory === 'Cardio' ? (
+                      <FlameIcon size={15} />
+                    ) : focusCategory === 'Sports' ? (
+                      <TrophyIcon size={15} />
+                    ) : focusCategory === 'Bodyweight' ? (
+                      <ZapIcon size={15} />
+                    ) : (
+                      <DumbbellIcon size={15} />
+                    )}
+                  </div>
+                  <h5 className="fw-bold text-primary-custom mb-0 text-nowrap" style={{ fontSize: '0.94rem' }}>
+                    Frequently Trained
+                  </h5>
+                </div>
+
+                <div className="d-flex align-items-center gap-1.5 flex-shrink-0">
+                  <select
+                    value={focusCategory}
+                    onChange={(e) => setFocusCategory(e.target.value)}
+                    className="overview-timeframe-select"
+                    aria-label="Frequently trained category filter"
+                  >
+                    <option value="all">All Categories</option>
+                    <option value="Strength">Strength</option>
+                    <option value="Bodyweight">Bodyweight</option>
+                    <option value="Yoga">Yoga</option>
+                    <option value="Cardio">Cardio</option>
+                    <option value="Sports">Sports</option>
+                  </select>
+                  <select
+                    value={focusTimeframe}
+                    onChange={(e) => setFocusTimeframe(e.target.value)}
+                    className="overview-timeframe-select"
+                    aria-label="Frequently trained timeframe filter"
+                  >
+                    <option value="all">All Time</option>
+                    <option value="30days">30 Days</option>
+                    <option value="90days">90 Days</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Vertical Single-Column Focus Bars */}
+              <div className={`d-flex flex-column ${muscleFocusStats.focusList.length >= 7 ? 'gap-2' : 'gap-2.5'} pt-1`}>
+                {muscleFocusStats.focusList.map((m) => (
+                  <div key={m.name} className="d-flex align-items-center justify-content-between gap-2.5">
+                    <span
+                      className="fw-semibold text-primary-custom smaller text-truncate"
+                      style={{ minWidth: 88, maxWidth: 130, fontSize: '0.82rem' }}
+                      title={m.name}
+                    >
+                      {m.name}
+                    </span>
+                    <div
+                      className="flex-grow-1 mx-2"
+                      style={{
+                        height: 7,
+                        backgroundColor: 'var(--border-color)',
+                        borderRadius: 9999,
+                        overflow: 'hidden',
+                      }}
+                    >
+                      <div
+                        style={{
+                          width: `${m.barPercent}%`,
+                          height: '100%',
+                          backgroundColor: '#10b981',
+                          borderRadius: 9999,
+                          transition: 'width 0.4s ease',
+                        }}
+                      />
+                    </div>
+                    <span className="text-muted smaller fw-medium text-end flex-shrink-0" style={{ minWidth: 68, fontSize: '0.82rem' }}>
+                      <strong className="text-primary-custom">{m.sessions}</strong> {m.sessions === 1 ? 'session' : 'sessions'}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div
+              className="smaller text-muted pt-3 mt-3 border-top d-flex align-items-center"
+              style={{ fontSize: '0.8rem', borderColor: 'var(--border-color)' }}
+            >
+              <span className="d-inline-flex align-items-center text-nowrap" style={{ gap: '0.5rem' }}>
+                <CrosshairIcon size={14} className="text-muted flex-shrink-0" />
+                <span>
+                  <span className="text-muted">Primary Focus:&nbsp;</span>
+                  <strong className="text-primary-custom fw-bold">{muscleFocusStats.primaryFocus}</strong>
+                </span>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Row 2: Recent Workouts (Left) + Fitness Snapshot Vertical (Right) */}
+      <div className="row g-4 mb-4">
+        {/* Recent Workouts Section */}
+        <div className="col-12 col-lg-8">
+          <div className="d-flex justify-content-between align-items-center mb-3">
+            <div className="d-flex align-items-center gap-2">
+              <div className="p-1.5 rounded-2 bg-emerald-subtle text-emerald d-flex align-items-center justify-content-center">
+                <ClipboardIcon size={18} />
+              </div>
+              <div>
+                <h5 className="fw-semibold text-primary-custom mb-0" style={{ fontSize: '1rem', fontWeight: 600 }}>
+                  Recent Workouts
+                </h5>
+                <p className="text-muted smaller mb-0">
+                  Your latest logged fitness sessions
+                </p>
+              </div>
+            </div>
+            <Link
+              to="/workouts"
+              className="text-decoration-none fw-semibold text-emerald d-inline-flex align-items-center gap-1 smaller"
+            >
+              <span>View All</span>
+              <ChevronRightIcon size={15} />
+            </Link>
+          </div>
+
+          {recentWorkoutsList.length > 0 ? (
+            <div className="d-flex flex-column gap-3">
+              {recentWorkoutsList.map((workout) => (
+                <RecentWorkoutCard
+                  key={workout._id}
+                  workout={workout}
+                  onClick={(w) => setActiveModalWorkout(w)}
+                />
+              ))}
+            </div>
+          ) : (
+            <div className="card card-fittrack p-4 text-center">
+              <div
+                className="d-inline-flex p-3 rounded-circle bg-light text-muted mx-auto mb-2.5"
+                style={{ width: 56, height: 56, alignItems: 'center', justifyContent: 'center' }}
+              >
+                <DumbbellIcon size={28} />
+              </div>
+              <h6 className="fw-bold text-primary-custom mb-1">No workouts logged yet</h6>
+              <p className="text-muted smaller mb-3">
+                Start your fitness journey by recording your first workout session!
+              </p>
+              {!isDemo && (
+                <div>
+                  <Link to="/workouts/new" className="btn btn-primary-green btn-sm px-3">
+                    <PlusIcon size={16} />
+                    <span>Log Your First Workout</span>
+                  </Link>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Fitness Snapshot Vertical Card (Right) */}
         <div className="col-12 col-lg-4">
           <div className="card card-fittrack fitness-snapshot-card p-4 h-100 d-flex flex-column justify-content-between">
             {/* Decorative Sparkline Wave */}
@@ -305,14 +490,40 @@ const Dashboard = () => {
               />
             </svg>
 
-            <div>
-              <div className="d-flex align-items-center gap-2 mb-3">
-                <div className="p-1.5 rounded-2 bg-emerald-subtle text-emerald d-flex align-items-center justify-content-center">
-                  <TargetIcon size={18} />
+            <div className="position-relative" style={{ zIndex: 2 }}>
+              <div className="d-flex align-items-center justify-content-between gap-2 mb-3">
+                <div className="d-flex align-items-center gap-2 min-w-0">
+                  <div className="p-1.5 rounded-2 bg-emerald-subtle text-emerald d-flex align-items-center justify-content-center flex-shrink-0">
+                    <TargetIcon size={18} />
+                  </div>
+                  <h5 className="fw-semibold text-primary-custom mb-0 text-nowrap" style={{ fontSize: '1rem', fontWeight: 600 }}>
+                    Fitness Snapshot
+                  </h5>
                 </div>
-                <h5 className="fw-semibold text-primary-custom mb-0" style={{ fontSize: '1rem', fontWeight: 600 }}>
-                  Fitness Snapshot
-                </h5>
+
+                {stats?.streak && (
+                  <span
+                    className="badge rounded-pill fw-bold d-inline-flex align-items-center gap-1.5 flex-shrink-0"
+                    style={{
+                      fontSize: '0.76rem',
+                      padding: '0.36rem 0.72rem',
+                      backgroundColor: stats.streak.isActive
+                        ? 'rgba(16, 185, 129, 0.22)'
+                        : 'rgba(245, 158, 11, 0.16)',
+                      color: stats.streak.isActive ? '#10b981' : '#fbbf24',
+                      border: `1px solid ${
+                        stats.streak.isActive ? 'rgba(16, 185, 129, 0.55)' : 'rgba(245, 158, 11, 0.45)'
+                      }`,
+                      boxShadow: stats.streak.isActive
+                        ? '0 0 12px rgba(16, 185, 129, 0.24)'
+                        : '0 0 10px rgba(245, 158, 11, 0.15)',
+                    }}
+                    title={`Current Streak: ${stats.streak.currentStreak} days · Best: ${stats.streak.bestStreak} days`}
+                  >
+                    <FlameIcon size={13} />
+                    <span>{stats.streak.currentStreak}d · Best {stats.streak.bestStreak}d</span>
+                  </span>
+                )}
               </div>
 
               {/* Metric 1: Total Volume */}
@@ -364,7 +575,7 @@ const Dashboard = () => {
               </div>
             </div>
 
-            <div className="pt-2">
+            <div className="pt-2 position-relative" style={{ zIndex: 2 }}>
               <Link
                 to="/analytics"
                 className="btn btn-subtle-green w-100 justify-content-center d-flex align-items-center"
@@ -376,66 +587,6 @@ const Dashboard = () => {
             </div>
           </div>
         </div>
-      </div>
-
-      {/* Recent Workouts Section */}
-      <div className="mb-4">
-        <div className="d-flex justify-content-between align-items-center mb-3">
-          <div className="d-flex align-items-center gap-2">
-            <div className="p-1.5 rounded-2 bg-emerald-subtle text-emerald d-flex align-items-center justify-content-center">
-              <ClipboardIcon size={18} />
-            </div>
-            <div>
-              <h5 className="fw-semibold text-primary-custom mb-0" style={{ fontSize: '1rem', fontWeight: 600 }}>
-                Recent Workouts
-              </h5>
-              <p className="text-muted smaller mb-0">
-                Your latest logged fitness sessions
-              </p>
-            </div>
-          </div>
-          <Link
-            to="/workouts"
-            className="text-decoration-none fw-semibold text-emerald d-inline-flex align-items-center gap-1 smaller"
-          >
-            <span>View All</span>
-            <ChevronRightIcon size={15} />
-          </Link>
-        </div>
-
-        {recentWorkoutsList.length > 0 ? (
-          <div className="row g-3">
-            {recentWorkoutsList.map((workout) => (
-              <div key={workout._id} className="col-12 col-md-4">
-                <RecentWorkoutCard
-                  workout={workout}
-                  onClick={(w) => setActiveModalWorkout(w)}
-                />
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="card card-fittrack p-4 text-center">
-            <div
-              className="d-inline-flex p-3 rounded-circle bg-light text-muted mx-auto mb-2.5"
-              style={{ width: 56, height: 56, alignItems: 'center', justifyContent: 'center' }}
-            >
-              <DumbbellIcon size={28} />
-            </div>
-            <h6 className="fw-bold text-primary-custom mb-1">No workouts logged yet</h6>
-            <p className="text-muted smaller mb-3">
-              Start your fitness journey by recording your first workout session!
-            </p>
-            {!isDemo && (
-              <div>
-                <Link to="/workouts/new" className="btn btn-primary-green btn-sm px-3">
-                  <PlusIcon size={16} />
-                  <span>Log Your First Workout</span>
-                </Link>
-              </div>
-            )}
-          </div>
-        )}
       </div>
 
       {/* Workout Detail Modal */}
