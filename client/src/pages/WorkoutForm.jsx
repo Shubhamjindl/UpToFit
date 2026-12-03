@@ -83,6 +83,14 @@ const WorkoutForm = () => {
   const [activeDropdownIndex, setActiveDropdownIndex] = useState(null);
   const [selectedGuideExercise, setSelectedGuideExercise] = useState(null);
   const dropdownRef = useRef(null);
+  const focusAnchorRefs = useRef({});
+
+  // Clear any native Target Focus custom validity whenever exercises or category change
+  useEffect(() => {
+    Object.values(focusAnchorRefs.current).forEach((el) => {
+      if (el) el.setCustomValidity('');
+    });
+  }, [exercises, type]);
 
   // Click outside listener to dismiss smart dropdown
   useEffect(() => {
@@ -422,18 +430,27 @@ const WorkoutForm = () => {
     }
 
     // Filter exercises that have names filled in & enforce required focus tag on custom exercises
-    const filledExercises = exercises.filter((ex) => ex.name && ex.name.trim() !== '');
     const categoryTags = FOCUS_TAGS_BY_CATEGORY[type] || FOCUS_TAGS_BY_CATEGORY.Strength;
 
-    for (const ex of filledExercises) {
-      const trimmedName = ex.name.trim();
+    for (let idx = 0; idx < exercises.length; idx += 1) {
+      const ex = exercises[idx];
+      const trimmedName = (ex.name || '').trim();
+      if (!trimmedName) continue;
       const isPreset = Boolean(findPresetExercise(trimmedName, type));
       const tag = (ex.muscleGroup || '').trim();
       if (!isPreset && (!tag || !categoryTags.includes(tag))) {
-        setError(`Please select a Target Focus tag for "${trimmedName}".`);
+        const anchorEl = focusAnchorRefs.current[idx];
+        if (anchorEl) {
+          anchorEl.setCustomValidity(`Please select a Target Focus tag for "${trimmedName}".`);
+          anchorEl.reportValidity();
+        } else {
+          setError(`Please select a Target Focus tag for "${trimmedName}".`);
+        }
         return;
       }
     }
+
+    const filledExercises = exercises.filter((ex) => ex.name && ex.name.trim() !== '');
 
     const validExercises = filledExercises.map((ex) => {
       const primaryMuscle = getPrimaryMuscleGroup(ex, type) || (ex.muscleGroup ? ex.muscleGroup.trim() : '');
@@ -895,11 +912,45 @@ const WorkoutForm = () => {
                             ce.muscleGroup &&
                             ce.muscleGroup === ex.muscleGroup
                         );
+                        const hasValidTag = Boolean(ex.muscleGroup && categoryFocusTags.includes(ex.muscleGroup));
                         return (
                           <div
-                            className="mt-2.5 pt-2 d-flex flex-wrap align-items-center gap-1.5 animate-fade-in"
+                            className="mt-2.5 pt-2 d-flex flex-wrap align-items-center gap-1.5 animate-fade-in position-relative"
                             style={{ borderTop: '1px dashed var(--border-color)' }}
                           >
+                            <input
+                              ref={(el) => {
+                                if (el) {
+                                  focusAnchorRefs.current[index] = el;
+                                } else {
+                                  delete focusAnchorRefs.current[index];
+                                }
+                              }}
+                              type="text"
+                              required
+                              value={hasValidTag ? ex.muscleGroup : ''}
+                              onChange={() => {}}
+                              onInvalid={(e) => {
+                                e.target.setCustomValidity(
+                                  `Please select a Target Focus tag for "${(ex.name || '').trim()}".`
+                                );
+                              }}
+                              tabIndex={-1}
+                              aria-hidden="true"
+                              style={{
+                                position: 'absolute',
+                                top: '10px',
+                                left: '4px',
+                                width: '110px',
+                                height: '20px',
+                                opacity: 0,
+                                pointerEvents: 'none',
+                                border: 0,
+                                padding: 0,
+                                margin: 0,
+                                outline: 'none',
+                              }}
+                            />
                             <span className="smaller text-muted me-1 fw-medium" style={{ fontSize: '0.76rem' }}>
                               Target Focus <span className="text-danger">*</span>
                               {isRemembered ? ' (remembered):' : ':'}
