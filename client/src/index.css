@@ -1285,7 +1285,7 @@ a {
 }
 
 [data-theme="dark"] .hero-card-v2 {
-  background: linear-gradient(135deg, #091712 0%, #062b1e 55%, #041f16 100%);
+  background: linear-gradient(135deg, #021411 0%, #031c16 55%, #021410 100%);
   border-color: rgba(16, 185, 129, 0.22);
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
 }
@@ -1320,40 +1320,58 @@ a {
   right: 0;
   top: 0;
   bottom: 0;
-  width: 52%;
+  height: 100%;
+  width: auto;
+  max-width: 56%;
   pointer-events: none;
   z-index: 1;
   display: flex;
-  align-items: center;
+  align-items: stretch;
   justify-content: flex-end;
   overflow: hidden;
 }
 
 @media (min-width: 768px) and (max-width: 991.98px) {
   .hero-graphic-wrap {
-    opacity: 0.36;
-    width: 58%;
+    opacity: 0.38;
+    max-width: 58%;
   }
 }
 
 .hero-exercise-photo {
-  width: 100%;
   height: 100%;
-  object-fit: cover;
-  object-position: center 15%;
-  -webkit-mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.45) 28%, black 62%);
-  mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.45) 28%, black 62%);
-  filter: contrast(1.06) saturate(1.08);
+  width: auto;
+  max-width: none;
+  object-fit: contain;
+  object-position: right center;
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.25) 22%, rgba(0, 0, 0, 0.85) 48%, black 65%);
+  mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.25) 22%, rgba(0, 0, 0, 0.85) 48%, black 65%);
+  filter: contrast(1.05) saturate(1.06);
   transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .hero-card-v2:hover .hero-exercise-photo {
-  transform: scale(1.04);
+  transform: scale(1.03);
 }
 
 [data-theme="dark"] .hero-exercise-photo {
-  opacity: 0.92;
-  filter: contrast(1.1) brightness(0.95) saturate(1.08);
+  opacity: 1;
+  filter: contrast(1.06) brightness(0.98) saturate(1.05);
+}
+
+@media (max-width: 767.98px) {
+  .hero-graphic-wrap {
+    width: 68%;
+    max-width: 68%;
+    opacity: 0.36;
+  }
+
+  .hero-exercise-photo {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 38% top;
+  }
 }
 
 .btn-hero-primary {
