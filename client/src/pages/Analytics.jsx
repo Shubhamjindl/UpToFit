@@ -67,7 +67,13 @@ const Analytics = () => {
   const [mobileTab, setMobileTab] = useState('progress'); // 'progress' | 'distribution' | 'frequency' | 'trends'
   const [hoveredPieIndex, setHoveredPieIndex] = useState(null);
   const [selectedPieIndex, setSelectedPieIndex] = useState(null);
+  const [lastSelectedPieIndex, setLastSelectedPieIndex] = useState(0);
   const [pieCursor, setPieCursor] = useState({ x: 0, y: 0 });
+
+  const handlePieSelect = (idx) => {
+    setLastSelectedPieIndex(idx);
+    setSelectedPieIndex((prev) => (prev === idx ? null : idx));
+  };
   const [exerciseProgress, setExerciseProgress] = useState([]);
   const [exDropdownOpen, setExDropdownOpen] = useState(false);
   const exDropdownRef = useRef(null);
@@ -782,9 +788,7 @@ const Analytics = () => {
                           paddingAngle={3}
                           onMouseEnter={(_, idx) => setHoveredPieIndex(idx)}
                           onMouseLeave={() => setHoveredPieIndex(null)}
-                          onClick={(_, idx) =>
-                            setSelectedPieIndex((prev) => (prev === idx ? null : idx))
-                          }
+                          onClick={(_, idx) => handlePieSelect(idx)}
                         >
                           {typeDistribution.map((entry, idx) => {
                             const sliceColor = TYPE_COLORS[entry.name] || DEFAULT_COLORS[idx % DEFAULT_COLORS.length];
@@ -913,7 +917,7 @@ const Analytics = () => {
                       <button
                         key={t.name}
                         type="button"
-                        onClick={() => setSelectedPieIndex((prev) => (prev === idx ? null : idx))}
+                        onClick={() => handlePieSelect(idx)}
                         className="btn btn-sm d-inline-flex align-items-center smaller border-0 rounded-pill px-2 py-1"
                         style={{
                           gap: '0.45rem',
@@ -940,9 +944,14 @@ const Analytics = () => {
                 </div>
               )}
 
-              {/* Mobile Info Box (displays category workouts & exercises on tap or for top category) */}
+              {/* Mobile Info Box (displays active or last selected category exercises) */}
               {typeDistribution.length > 0 && (() => {
-                const mobileIdx = selectedPieIndex !== null ? selectedPieIndex : 0;
+                const mobileIdx =
+                  selectedPieIndex !== null
+                    ? selectedPieIndex
+                    : typeDistribution[lastSelectedPieIndex]
+                    ? lastSelectedPieIndex
+                    : 0;
                 const slice = typeDistribution[mobileIdx];
                 if (!slice) return null;
                 const sliceColor = TYPE_COLORS[slice.name] || DEFAULT_COLORS[mobileIdx % DEFAULT_COLORS.length];
