@@ -131,8 +131,9 @@ const Dashboard = () => {
   const recentWorkoutsList = stats?.recentWorkouts?.slice(0, 3) || [];
 
   return (
-    <div className="container py-3.5 animate-fade-in">
-      {/* Welcome Header */}
+    <>
+      <div className="container py-3.5 animate-fade-in">
+        {/* Welcome Header */}
       <div className="mb-3">
         <h1 className="fw-bold text-primary-custom mb-1 h3">
           Welcome back, {user?.name?.split(' ')[0] || 'Athlete'}! 👋
@@ -629,16 +630,6 @@ const Dashboard = () => {
         </div>
       </div>
 
-      {/* Desktop Panoramic Barbell Banner */}
-      {(stats?.totalWorkouts || 0) > 0 && (
-        <div className="d-none d-md-block dashboard-bottom-banner mt-4 mb-2">
-          <img
-            src="/dashboard-empty.jpg"
-            alt="Barbell plates and UpToFit bottle in gym"
-          />
-        </div>
-      )}
-
       {/* Workout Detail Modal */}
       {activeModalWorkout && (
         <WorkoutModal
@@ -647,7 +638,18 @@ const Dashboard = () => {
           onDelete={() => fetchDashboardData()}
         />
       )}
-    </div>
+      </div>
+
+      {/* Full-Bleed Desktop Barbell Footer Banner */}
+      {(stats?.totalWorkouts || 0) > 0 && (
+        <div className="d-none d-md-block dashboard-bottom-banner">
+          <img
+            src="/dashboard-empty.jpg"
+            alt="Barbell plates and UpToFit bottle in gym"
+          />
+        </div>
+      )}
+    </>
   );
 };
 
