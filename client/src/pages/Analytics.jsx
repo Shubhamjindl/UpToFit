@@ -66,6 +66,7 @@ const Analytics = () => {
   const [freqTab, setFreqTab] = useState('active'); // 'active' | '4weeks' | '4months'
   const [mobileTab, setMobileTab] = useState('progress'); // 'progress' | 'distribution' | 'frequency' | 'trends'
   const [hoveredPieIndex, setHoveredPieIndex] = useState(null);
+  const [selectedPieIndex, setSelectedPieIndex] = useState(null);
   const [pieCursor, setPieCursor] = useState({ x: 0, y: 0 });
   const [exerciseProgress, setExerciseProgress] = useState([]);
   const [exDropdownOpen, setExDropdownOpen] = useState(false);
@@ -781,11 +782,15 @@ const Analytics = () => {
                           paddingAngle={3}
                           onMouseEnter={(_, idx) => setHoveredPieIndex(idx)}
                           onMouseLeave={() => setHoveredPieIndex(null)}
+                          onClick={(_, idx) =>
+                            setSelectedPieIndex((prev) => (prev === idx ? null : idx))
+                          }
                         >
                           {typeDistribution.map((entry, idx) => {
                             const sliceColor = TYPE_COLORS[entry.name] || DEFAULT_COLORS[idx % DEFAULT_COLORS.length];
-                            const isHovered = hoveredPieIndex === idx;
-                            const isDimmed = hoveredPieIndex !== null && !isHovered;
+                            const activeIdx = hoveredPieIndex !== null ? hoveredPieIndex : selectedPieIndex;
+                            const isHovered = activeIdx === idx;
+                            const isDimmed = activeIdx !== null && !isHovered;
                             return (
                               <Cell
                                 key={`cell-${idx}`}
@@ -817,7 +822,7 @@ const Analytics = () => {
                         .join(' ');
                       return (
                         <div
-                          className="card-fittrack shadow-lg rounded-3"
+                          className="d-none d-md-block card-fittrack shadow-lg rounded-3"
                           style={{
                             position: 'fixed',
                             left: flipLeft ? Math.max(12, pieCursor.x - 14) : pieCursor.x + 14,
@@ -898,27 +903,95 @@ const Analytics = () => {
                 )}
               </div>
 
-              {/* Bottom Horizontal Legend with Colored Dots */}
+              {/* Bottom Horizontal Legend with Colored Dots (tappable on mobile/touch) */}
               {typeDistribution.length > 0 && (
-                <div className="d-flex flex-wrap justify-content-center align-items-center gap-3 pt-2">
-                  {typeDistribution.map((t, idx) => (
-                    <div key={t.name} className="d-flex align-items-center smaller" style={{ gap: '0.45rem' }}>
-                      <span
-                        className="rounded-circle d-inline-block"
+                <div className="d-flex flex-wrap justify-content-center align-items-center gap-2 gap-md-3 pt-2">
+                  {typeDistribution.map((t, idx) => {
+                    const color = TYPE_COLORS[t.name] || DEFAULT_COLORS[idx % DEFAULT_COLORS.length];
+                    const isSelected = selectedPieIndex === idx;
+                    return (
+                      <button
+                        key={t.name}
+                        type="button"
+                        onClick={() => setSelectedPieIndex((prev) => (prev === idx ? null : idx))}
+                        className="btn btn-sm d-inline-flex align-items-center smaller border-0 rounded-pill px-2 py-1"
                         style={{
-                          width: 9,
-                          height: 9,
-                          backgroundColor: TYPE_COLORS[t.name] || DEFAULT_COLORS[idx % DEFAULT_COLORS.length],
+                          gap: '0.45rem',
+                          backgroundColor: isSelected ? `${color}1f` : 'transparent',
+                          outline: isSelected ? `1px solid ${color}66` : 'none',
+                          cursor: 'pointer',
                         }}
-                      />
-                      <span className="text-muted">
-                        {t.name}{' '}
-                        <strong className="d-md-none text-primary-custom">{t.percentage || 0}%</strong>
-                      </span>
-                    </div>
-                  ))}
+                      >
+                        <span
+                          className="rounded-circle d-inline-block flex-shrink-0"
+                          style={{
+                            width: 9,
+                            height: 9,
+                            backgroundColor: color,
+                          }}
+                        />
+                        <span className={isSelected ? 'text-primary-custom fw-semibold' : 'text-muted'}>
+                          {t.name}{' '}
+                          <strong className="d-md-none text-primary-custom">{t.percentage || 0}%</strong>
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
               )}
+
+              {/* Mobile Info Box (displays category workouts & exercises on tap or for top category) */}
+              {typeDistribution.length > 0 && (() => {
+                const mobileIdx = selectedPieIndex !== null ? selectedPieIndex : 0;
+                const slice = typeDistribution[mobileIdx];
+                if (!slice) return null;
+                const sliceColor = TYPE_COLORS[slice.name] || DEFAULT_COLORS[mobileIdx % DEFAULT_COLORS.length];
+                return (
+                  <div
+                    className="d-md-none mt-3 rounded-3 p-3"
+                    style={{
+                      backgroundColor: 'var(--bg-section)',
+                      border: `1px solid ${sliceColor}40`,
+                    }}
+                  >
+                    <div className="d-flex align-items-center justify-content-between gap-2 mb-2">
+                      <span className="d-inline-flex align-items-center fw-bold text-primary-custom" style={{ gap: '8px', fontSize: '0.86rem' }}>
+                        <span
+                          className="rounded-circle d-inline-block flex-shrink-0"
+                          style={{ width: 9, height: 9, backgroundColor: sliceColor }}
+                        />
+                        <span>{slice.name}</span>
+                      </span>
+                      <span className="fw-semibold text-nowrap" style={{ color: sliceColor, fontSize: '0.8rem' }}>
+                        {slice.value} {slice.value === 1 ? 'workout' : 'workouts'} ({slice.percentage || 0}%)
+                      </span>
+                    </div>
+                    <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: '8px' }}>
+                      {slice.exercises && slice.exercises.length > 0 ? (
+                        <ul className="list-unstyled mb-0 d-flex flex-column" style={{ fontSize: '0.8rem', gap: '4px' }}>
+                          {slice.exercises.slice(0, 6).map((exItem) => {
+                            const exName = typeof exItem === 'string' ? exItem : exItem.name;
+                            const exCount = typeof exItem === 'string' ? null : exItem.count;
+                            return (
+                              <li key={exName} className="d-flex align-items-center justify-content-between gap-2">
+                                <span className="text-primary-custom text-truncate">• {exName}</span>
+                                {exCount !== null && (
+                                  <span className="text-muted fw-semibold flex-shrink-0">{exCount}×</span>
+                                )}
+                              </li>
+                            );
+                          })}
+                          {slice.exercises.length > 6 && (
+                            <li className="text-muted smaller">+{slice.exercises.length - 6} more</li>
+                          )}
+                        </ul>
+                      ) : (
+                        <div className="text-muted smaller">No specific exercises logged</div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
           </div>
         </div>
