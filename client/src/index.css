@@ -1285,6 +1285,14 @@ a {
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
 }
 
+@media (min-width: 768px) {
+  .hero-card-v2 {
+    min-height: 184px;
+    display: flex;
+    align-items: center;
+  }
+}
+
 [data-theme="dark"] .hero-card-v2 {
   background: linear-gradient(135deg, #021411 0%, #031c16 55%, #021410 100%);
   border-color: rgba(16, 185, 129, 0.22);
@@ -1322,7 +1330,7 @@ a {
   top: 0;
   bottom: 0;
   height: 100%;
-  width: 100%;
+  width: 58%;
   pointer-events: none;
   z-index: 1;
   display: flex;
@@ -1337,6 +1345,7 @@ a {
   }
 
   .hero-graphic-wrap {
+    width: 68%;
     opacity: 0.72;
   }
 
@@ -1347,9 +1356,9 @@ a {
 
 .hero-exercise-photo {
   height: 100%;
-  width: auto;
+  width: 100%;
   max-width: none;
-  object-fit: contain;
+  object-fit: fill;
   object-position: right center;
   -webkit-mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.25) 22%, rgba(0, 0, 0, 0.85) 48%, black 65%);
   mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.25) 22%, rgba(0, 0, 0, 0.85) 48%, black 65%);
