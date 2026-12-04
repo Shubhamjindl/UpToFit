@@ -2529,36 +2529,46 @@ a {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 18%;
+  object-position: center 22%;
   display: block;
 }
 
 .empty-banner-img[src='/empty-trends.jpg'] {
-  object-position: center 2%;
-}
-
-.empty-banner-img[src='/empty-gloves.jpg'] {
   object-position: center 8%;
 }
 
-.empty-banner-img[src='/empty-progression.jpg'] {
-  object-position: center 10%;
+.empty-banner-img[src='/empty-gloves.jpg'] {
+  object-position: center 14%;
 }
 
 .empty-banner-img[src='/empty-plates.jpg'] {
-  object-position: center 16%;
+  object-position: center 22%;
 }
 
-.empty-banner-img[src='/empty-distribution.jpg'] {
+.empty-banner-img[src='/empty-progression.jpg'] {
   object-position: center 24%;
 }
 
 .empty-banner-img[src='/workouts-empty.jpg'] {
-  object-position: center 25%;
+  object-position: center 30%;
 }
 
 .empty-banner-img[src='/empty-frequency.jpg'] {
-  object-position: center 32%;
+  object-position: center 40%;
+}
+
+.empty-banner-img[src='/empty-distribution.jpg'] {
+  object-position: center 42%;
+}
+
+@media (min-width: 992px) {
+  .empty-banner-img[src='/empty-progression.jpg'] {
+    object-position: center 35%;
+  }
+
+  .empty-banner-img[src='/empty-distribution.jpg'] {
+    object-position: center 55%;
+  }
 }
 
 .empty-banner-fade {
