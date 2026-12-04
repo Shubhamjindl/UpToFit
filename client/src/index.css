@@ -2514,14 +2514,14 @@ a {
 .empty-banner-media {
   position: relative;
   width: 100%;
-  height: 155px;
+  height: 170px;
   overflow: hidden;
   background-color: #0d1412;
 }
 
 @media (min-width: 768px) {
   .empty-banner-media {
-    height: 185px;
+    height: 205px;
   }
 }
 
@@ -2538,8 +2538,9 @@ a {
   inset: 0;
   background: linear-gradient(
     to bottom,
-    rgba(13, 20, 18, 0.05) 35%,
-    rgba(13, 20, 18, 0.8) 78%,
+    rgba(13, 20, 18, 0) 52%,
+    rgba(13, 20, 18, 0.28) 74%,
+    rgba(13, 20, 18, 0.68) 90%,
     #0d1412 100%
   );
   pointer-events: none;
@@ -2548,8 +2549,8 @@ a {
 .empty-banner-body {
   position: relative;
   z-index: 2;
-  margin-top: -12px;
-  padding: 0 1.25rem 1.35rem;
+  margin-top: -34px;
+  padding: 0 1.25rem 1rem;
   text-align: center;
 }
 
@@ -2558,15 +2559,17 @@ a {
   font-weight: 800;
   font-style: italic;
   font-size: 1.22rem;
-  margin-bottom: 0.45rem;
+  margin-bottom: 0.4rem;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.65);
 }
 
 .empty-banner-text {
-  color: #cbd5e1;
+  color: #e2e8f0;
   font-size: 0.84rem;
   line-height: 1.45;
   max-width: 340px;
-  margin: 0 auto 1rem;
+  margin: 0 auto 0.85rem;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.55);
 }
 
 .empty-banner-cta {
@@ -2584,7 +2587,7 @@ a {
   border-radius: 16px;
   overflow: hidden;
   border: none;
-  height: clamp(104px, 24vw, 145px);
+  height: clamp(104px, 24vw, 150px);
   position: relative;
 }
 
@@ -2592,17 +2595,19 @@ a {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 30%;
+  object-position: center 58%;
   display: block;
 }
 
 @media (min-width: 768px) {
   .profile-mobile-footer-banner {
-    height: clamp(185px, 18vw, 235px);
+    height: auto;
+    aspect-ratio: 1024 / 260;
+    min-height: 185px;
   }
 
   .profile-mobile-footer-banner img {
-    object-position: center 32%;
+    object-position: center 70%;
   }
 }
 
