@@ -2563,11 +2563,11 @@ a {
 
 @media (min-width: 992px) {
   .empty-banner-img[src='/empty-progression.jpg'] {
-    object-position: center 35%;
+    object-position: center 34%;
   }
 
   .empty-banner-img[src='/empty-distribution.jpg'] {
-    object-position: center 55%;
+    object-position: center 56%;
   }
 }
 
