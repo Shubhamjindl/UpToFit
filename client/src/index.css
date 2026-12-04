@@ -2584,7 +2584,7 @@ a {
   border-radius: 16px;
   overflow: hidden;
   border: none;
-  height: 92px;
+  height: clamp(104px, 24vw, 145px);
   position: relative;
 }
 
@@ -2592,17 +2592,17 @@ a {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center;
+  object-position: center 30%;
   display: block;
 }
 
 @media (min-width: 768px) {
   .profile-mobile-footer-banner {
-    height: 170px;
+    height: clamp(185px, 18vw, 235px);
   }
 
   .profile-mobile-footer-banner img {
-    object-position: center 68%;
+    object-position: center 32%;
   }
 }
 
