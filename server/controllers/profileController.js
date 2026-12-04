@@ -1,5 +1,7 @@
 const User = require('../models/User');
 const Workout = require('../models/Workout');
+const { isDemoUser } = require('../utils/demoUser');
+const { roundVolume } = require('../utils/workoutHelpers');
 
 // @desc    Get user profile along with fitness statistics
 // @route   GET /api/profile
@@ -48,13 +50,14 @@ const getProfileStats = async (req, res) => {
         name: user.name,
         email: user.email,
         createdAt: user.createdAt,
+        isDemo: isDemoUser(user),
       },
       stats: {
         totalWorkouts: workouts.length,
         totalDurationMinutes: totalDuration,
         totalDurationHours: (totalDuration / 60).toFixed(1),
         totalExercises,
-        totalVolumeKg: Math.round(totalVolume),
+        totalVolumeKg: roundVolume(totalVolume),
         favoriteType,
       },
     });

@@ -1,5 +1,6 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const { isDemoUser } = require('../utils/demoUser');
 
 // Helper to generate JWT token
 const generateToken = (id) => {
@@ -59,11 +60,18 @@ const registerUser = async (req, res) => {
         name: user.name,
         email: user.email,
         createdAt: user.createdAt,
-        isDemo: user.email?.toLowerCase() === 'alex.fit@example.com',
+        isDemo: isDemoUser(user),
       },
     });
   } catch (error) {
     console.error('[Register Error]', error);
+    if (error.name === 'ValidationError') {
+      const firstMsg = Object.values(error.errors || {})[0]?.message || 'Invalid registration data';
+      return res.status(400).json({
+        success: false,
+        message: firstMsg,
+      });
+    }
     return res.status(500).json({
       success: false,
       message: error.message || 'Server error registering user',
@@ -114,7 +122,7 @@ const loginUser = async (req, res) => {
         name: user.name,
         email: user.email,
         createdAt: user.createdAt,
-        isDemo: user.email?.toLowerCase() === 'alex.fit@example.com',
+        isDemo: isDemoUser(user),
       },
     });
   } catch (error) {
@@ -146,7 +154,7 @@ const getMe = async (req, res) => {
         name: user.name,
         email: user.email,
         createdAt: user.createdAt,
-        isDemo: user.email?.toLowerCase() === 'alex.fit@example.com',
+        isDemo: isDemoUser(user),
       },
     });
   } catch (error) {
@@ -190,11 +198,18 @@ const updateProfile = async (req, res) => {
         name: user.name,
         email: user.email,
         createdAt: user.createdAt,
-        isDemo: user.email?.toLowerCase() === 'alex.fit@example.com',
+        isDemo: isDemoUser(user),
       },
     });
   } catch (error) {
     console.error('[Update Profile Error]', error);
+    if (error.name === 'ValidationError') {
+      const firstMsg = Object.values(error.errors || {})[0]?.message || 'Invalid profile data';
+      return res.status(400).json({
+        success: false,
+        message: firstMsg,
+      });
+    }
     return res.status(500).json({
       success: false,
       message: error.message || 'Server error updating profile',

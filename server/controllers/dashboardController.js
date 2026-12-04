@@ -1,4 +1,5 @@
 const Workout = require('../models/Workout');
+const { formatLocalYYYYMMDD, toDayIndex, roundVolume } = require('../utils/workoutHelpers');
 
 // @desc    Get dashboard metrics, statistics, weekly activity, and recent workouts
 // @route   GET /api/dashboard
@@ -75,13 +76,13 @@ const getDashboardStats = async (req, res) => {
       activityChart.push({
         day: dayStr,
         date: dateStr,
-        fullDate: dayStart.toISOString().split('T')[0],
+        fullDate: formatLocalYYYYMMDD(dayStart),
         duration: dayDuration,
         workouts: dayMatches.length,
       });
     }
 
-    // Recent 5 workouts
+    // Recent 5 workouts (include full exercise list for WorkoutModal detail view)
     const recentWorkouts = allWorkouts.slice(0, 5).map((w) => ({
       _id: w._id,
       name: w.name,
@@ -90,7 +91,7 @@ const getDashboardStats = async (req, res) => {
       duration: w.duration,
       notes: w.notes,
       exerciseCount: w.exercises ? w.exercises.length : 0,
-      exercises: w.exercises ? w.exercises.slice(0, 3) : [], // snippet
+      exercises: Array.isArray(w.exercises) ? w.exercises : [],
     }));
 
     // Calculate 4-week volume trend (last 28 days vs prior 28 days)
@@ -121,49 +122,43 @@ const getDashboardStats = async (req, res) => {
       }
     });
 
-    // Calculate Training Streak (real-time relative to today, allowing 1 rest day)
+    // Calculate Training Streak (deduplicated workout days up to today, allowing 1 rest day)
     let streak = { currentStreak: 0, bestStreak: 0, isActive: false };
     if (allWorkouts.length > 0) {
-      const dateSet = new Set(
-        allWorkouts.map((w) => {
-          const d = new Date(w.date);
-          return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-        })
-      );
-      const sortedDates = Array.from(dateSet).sort();
+      const todayIdx = toDayIndex(now);
+      const dayIndices = Array.from(
+        new Set(
+          allWorkouts
+            .map((w) => toDayIndex(w.date))
+            .filter((idx) => idx <= todayIdx)
+        )
+      ).sort((a, b) => a - b);
 
-      if (sortedDates.length > 0) {
+      if (dayIndices.length > 0) {
         let best = 1;
         let currentRun = 1;
-        for (let i = 1; i < sortedDates.length; i++) {
-          const prev = new Date(sortedDates[i - 1]);
-          const curr = new Date(sortedDates[i]);
-          const diff = Math.round((curr - prev) / (1000 * 60 * 60 * 24));
+        for (let i = 1; i < dayIndices.length; i++) {
+          const diff = dayIndices[i] - dayIndices[i - 1];
           if (diff <= 2) {
-            currentRun += diff;
+            currentRun += 1;
           } else {
             currentRun = 1;
           }
           if (currentRun > best) best = currentRun;
         }
 
-        const todayMidnight = new Date(now);
-        todayMidnight.setHours(0, 0, 0, 0);
-        const latestDate = new Date(sortedDates[sortedDates.length - 1]);
-        latestDate.setHours(0, 0, 0, 0);
-        const daysSinceLatest = Math.max(0, Math.round((todayMidnight - latestDate) / (1000 * 60 * 60 * 24)));
+        const latestIdx = dayIndices[dayIndices.length - 1];
+        const daysSinceLatest = todayIdx - latestIdx;
 
         let currentStreak = 0;
         let isActive = false;
         if (daysSinceLatest <= 2) {
           isActive = true;
           currentStreak = 1;
-          for (let i = sortedDates.length - 1; i > 0; i--) {
-            const curr = new Date(sortedDates[i]);
-            const prev = new Date(sortedDates[i - 1]);
-            const diff = Math.round((curr - prev) / (1000 * 60 * 60 * 24));
+          for (let i = dayIndices.length - 1; i > 0; i--) {
+            const diff = dayIndices[i] - dayIndices[i - 1];
             if (diff <= 2) {
-              currentStreak += diff;
+              currentStreak += 1;
             } else {
               break;
             }
@@ -212,7 +207,7 @@ const getDashboardStats = async (req, res) => {
         totalWorkouts,
         totalExercises,
         totalDuration, // in minutes
-        totalVolume, // in kg/lbs
+        totalVolume: roundVolume(totalVolume), // in kg/lbs
         volumeTrend,
         volumeTrendDirection,
         thisWeekWorkouts: thisWeekCount,

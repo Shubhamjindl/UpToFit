@@ -130,17 +130,24 @@ const Workouts = () => {
   const totalDuration = workouts.reduce((acc, w) => acc + (w.duration || 0), 0);
   const totalHours = (totalDuration / 60).toFixed(1);
   const totalExercises = workouts.reduce((acc, w) => acc + (w.exercises?.length || 0), 0);
-  const totalVolume = workouts.reduce((acc, w) => {
-    const wVol = (w.exercises || []).reduce((eAcc, ex) => {
-      return eAcc + (ex.sets || 0) * (ex.reps || 0) * (ex.weight || 0);
-    }, 0);
-    return acc + wVol;
-  }, 0);
+  const totalVolume =
+    Math.round(
+      workouts.reduce((acc, w) => {
+        const wVol = (w.exercises || []).reduce((eAcc, ex) => {
+          return eAcc + (ex.sets || 0) * (ex.reps || 0) * (ex.weight || 0);
+        }, 0);
+        return acc + wVol;
+      }, 0) * 100
+    ) / 100;
 
   const getWorkoutVolume = (workout) => {
-    return (workout.exercises || []).reduce((acc, ex) => {
-      return acc + (ex.sets || 0) * (ex.reps || 0) * (ex.weight || 0);
-    }, 0);
+    return (
+      Math.round(
+        (workout.exercises || []).reduce((acc, ex) => {
+          return acc + (ex.sets || 0) * (ex.reps || 0) * (ex.weight || 0);
+        }, 0) * 100
+      ) / 100
+    );
   };
 
   const handleDeleteWorkout = async (workoutId) => {

@@ -1,12 +1,24 @@
+const mongoose = require('mongoose');
 const Workout = require('../models/Workout');
+const {
+  escapeRegExp,
+  sanitizeExercises,
+  parseWorkoutDate,
+  parseDateRangeFilter,
+} = require('../utils/workoutHelpers');
 
-// Helper to safely parse workout calendar dates to midday UTC so no timezone drifts by +/- 1 day
-const parseWorkoutDate = (dateVal) => {
-  if (!dateVal) return new Date();
-  if (typeof dateVal === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dateVal.trim())) {
-    return new Date(`${dateVal.trim()}T12:00:00.000Z`);
+const handleControllerError = (res, error, fallbackMsg) => {
+  if (error.name === 'ValidationError') {
+    const firstMsg = Object.values(error.errors || {})[0]?.message || 'Validation error';
+    return res.status(400).json({ success: false, message: firstMsg });
   }
-  return new Date(dateVal);
+  if (error.name === 'CastError') {
+    return res.status(400).json({ success: false, message: 'Invalid workout ID format' });
+  }
+  return res.status(500).json({
+    success: false,
+    message: error.message || fallbackMsg,
+  });
 };
 
 // @desc    Get all workouts for the authenticated user with search, filter, and sorting
@@ -18,9 +30,9 @@ const getWorkouts = async (req, res) => {
 
     const query = { user: req.user._id };
 
-    // Search query by workout name, notes, or exercise name
+    // Search query by workout name, notes, or exercise name (escaped safely for literal search)
     if (q && q.trim()) {
-      const searchRegex = new RegExp(q.trim(), 'i');
+      const searchRegex = new RegExp(escapeRegExp(q.trim()), 'i');
       query.$or = [
         { name: searchRegex },
         { notes: searchRegex },
@@ -35,15 +47,7 @@ const getWorkouts = async (req, res) => {
 
     // Filter by date range
     if (startDate || endDate) {
-      query.date = {};
-      if (startDate) {
-        query.date.$gte = new Date(startDate);
-      }
-      if (endDate) {
-        const end = new Date(endDate);
-        end.setHours(23, 59, 59, 999);
-        query.date.$lte = end;
-      }
+      query.date = parseDateRangeFilter(startDate, endDate);
     }
 
     // Build sort object
@@ -74,6 +78,13 @@ const getWorkouts = async (req, res) => {
 // @access  Private
 const getWorkoutById = async (req, res) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid workout ID format',
+      });
+    }
+
     const workout = await Workout.findOne({
       _id: req.params.id,
       user: req.user._id,
@@ -92,10 +103,7 @@ const getWorkoutById = async (req, res) => {
     });
   } catch (error) {
     console.error('[Get Workout By ID Error]', error);
-    return res.status(500).json({
-      success: false,
-      message: error.message || 'Server error retrieving workout',
-    });
+    return handleControllerError(res, error, 'Server error retrieving workout');
   }
 };
 
@@ -121,18 +129,7 @@ const createWorkout = async (req, res) => {
     }
 
     // Sanitize exercises and require at least one exercise
-    const sanitizedExercises = Array.isArray(exercises)
-      ? exercises
-          .filter((ex) => ex.name && ex.name.trim() !== '')
-          .map((ex) => ({
-            name: ex.name.trim(),
-            sets: Number(ex.sets) > 0 ? Number(ex.sets) : 1,
-            reps: Number(ex.reps) > 0 ? Number(ex.reps) : 1,
-            weight: Number(ex.weight) >= 0 ? Number(ex.weight) : 0,
-            muscleGroup: ex.muscleGroup ? String(ex.muscleGroup).trim() : '',
-            unit: ex.unit ? String(ex.unit).trim() : '',
-          }))
-      : [];
+    const sanitizedExercises = sanitizeExercises(exercises);
 
     if (sanitizedExercises.length === 0) {
       return res.status(400).json({
@@ -158,10 +155,7 @@ const createWorkout = async (req, res) => {
     });
   } catch (error) {
     console.error('[Create Workout Error]', error);
-    return res.status(500).json({
-      success: false,
-      message: error.message || 'Server error creating workout',
-    });
+    return handleControllerError(res, error, 'Server error creating workout');
   }
 };
 
@@ -170,6 +164,13 @@ const createWorkout = async (req, res) => {
 // @access  Private
 const updateWorkout = async (req, res) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid workout ID format',
+      });
+    }
+
     const workout = await Workout.findOne({
       _id: req.params.id,
       user: req.user._id,
@@ -184,25 +185,30 @@ const updateWorkout = async (req, res) => {
 
     const { name, date, type, duration, notes, exercises } = req.body;
 
-    if (name !== undefined) workout.name = name.trim();
+    if (name !== undefined) {
+      if (!String(name).trim()) {
+        return res.status(400).json({
+          success: false,
+          message: 'Workout name cannot be empty',
+        });
+      }
+      workout.name = String(name).trim();
+    }
     if (date !== undefined) workout.date = parseWorkoutDate(date);
     if (type !== undefined) workout.type = type;
-    if (duration !== undefined) workout.duration = Number(duration);
-    if (notes !== undefined) workout.notes = notes.trim();
+    if (duration !== undefined) {
+      if (isNaN(Number(duration)) || Number(duration) <= 0) {
+        return res.status(400).json({
+          success: false,
+          message: 'Duration must be greater than 0 minutes',
+        });
+      }
+      workout.duration = Number(duration);
+    }
+    if (notes !== undefined) workout.notes = String(notes).trim();
 
     if (exercises !== undefined) {
-      const sanitizedExercises = Array.isArray(exercises)
-        ? exercises
-            .filter((ex) => ex.name && ex.name.trim() !== '')
-            .map((ex) => ({
-              name: ex.name.trim(),
-              sets: Number(ex.sets) > 0 ? Number(ex.sets) : 1,
-              reps: Number(ex.reps) > 0 ? Number(ex.reps) : 1,
-              weight: Number(ex.weight) >= 0 ? Number(ex.weight) : 0,
-              muscleGroup: ex.muscleGroup ? String(ex.muscleGroup).trim() : '',
-              unit: ex.unit ? String(ex.unit).trim() : '',
-            }))
-        : [];
+      const sanitizedExercises = sanitizeExercises(exercises);
 
       if (sanitizedExercises.length === 0) {
         return res.status(400).json({
@@ -223,10 +229,7 @@ const updateWorkout = async (req, res) => {
     });
   } catch (error) {
     console.error('[Update Workout Error]', error);
-    return res.status(500).json({
-      success: false,
-      message: error.message || 'Server error updating workout',
-    });
+    return handleControllerError(res, error, 'Server error updating workout');
   }
 };
 
@@ -235,6 +238,13 @@ const updateWorkout = async (req, res) => {
 // @access  Private
 const deleteWorkout = async (req, res) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid workout ID format',
+      });
+    }
+
     const workout = await Workout.findOneAndDelete({
       _id: req.params.id,
       user: req.user._id,
@@ -254,10 +264,7 @@ const deleteWorkout = async (req, res) => {
     });
   } catch (error) {
     console.error('[Delete Workout Error]', error);
-    return res.status(500).json({
-      success: false,
-      message: error.message || 'Server error deleting workout',
-    });
+    return handleControllerError(res, error, 'Server error deleting workout');
   }
 };
 

@@ -1,4 +1,7 @@
 const Workout = require('../models/Workout');
+const { formatLocalYYYYMMDD, roundVolume } = require('../utils/workoutHelpers');
+
+const CARDIO_SPLIT_UNITS = new Set(['min', 'm', 'km', 'laps', 'm / laps']);
 
 const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const FULL_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -124,7 +127,7 @@ const getAnalytics = async (req, res) => {
         day: 'numeric',
       }),
       rawDate: w.date,
-      fullDate: new Date(w.date).toISOString().split('T')[0],
+      fullDate: formatLocalYYYYMMDD(w.date),
       duration: w.duration,
       name: w.name,
       type: w.type,
@@ -225,25 +228,61 @@ const getAnalytics = async (req, res) => {
 
     const exerciseProgress = [];
     if (targetExercise) {
+      const normalizedTarget = targetExercise.toLowerCase().trim();
       workouts.forEach((w) => {
         if (Array.isArray(w.exercises)) {
-          const match = w.exercises.find(
-            (ex) => ex.name.toLowerCase().trim() === targetExercise.toLowerCase().trim()
+          const matches = w.exercises.filter(
+            (ex) => ex.name && ex.name.toLowerCase().trim() === normalizedTarget
           );
-          if (match) {
+          if (matches.length > 0) {
+            const totalSets = matches.reduce((s, m) => s + (Number(m.sets) || 0), 0);
+            const sessionVolume = matches.reduce(
+              (v, m) => v + (m.sets || 0) * (m.reps || 0) * (m.weight || 0),
+              0
+            );
+            const hasWeight = matches.some((m) => (Number(m.weight) || 0) > 0);
+            const resolvedUnit = (matches.find((m) => m.unit)?.unit || '').trim();
+
+            let repMetric = 0;
+            let weightMetric = 0;
+
+            if (hasWeight) {
+              // Pick the single strongest set entry so (weight, reps) always represents a real set performed
+              const bestSet = matches.reduce((best, curr) => {
+                const cw = Number(curr.weight) || 0;
+                const bw = Number(best.weight) || 0;
+                if (cw !== bw) return cw > bw ? curr : best;
+                return (Number(curr.reps) || 0) > (Number(best.reps) || 0) ? curr : best;
+              }, matches[0]);
+              weightMetric = Number(bestSet.weight) || 0;
+              repMetric = Number(bestSet.reps) || 0;
+            } else if (
+              CARDIO_SPLIT_UNITS.has(resolvedUnit) ||
+              (!resolvedUnit && w.type === 'Cardio')
+            ) {
+              // Cumulative distance/duration across split cardio entries in the same session
+              repMetric = roundVolume(matches.reduce((r, m) => r + (Number(m.reps) || 0), 0));
+            } else {
+              // Peak single-set reps or pose hold duration for bodyweight/yoga
+              const bestEntry = matches.reduce((best, curr) =>
+                (Number(curr.reps) || 0) > (Number(best.reps) || 0) ? curr : best
+              , matches[0]);
+              repMetric = Number(bestEntry.reps) || 0;
+            }
+
             exerciseProgress.push({
               date: new Date(w.date).toLocaleDateString('en-US', {
                 month: 'short',
                 day: 'numeric',
               }),
               rawDate: w.date,
-              fullDate: new Date(w.date).toISOString().split('T')[0],
-              weight: Number(match.weight) || 0,
-              reps: Number(match.reps) || 0,
-              sets: Number(match.sets) || 0,
-              unit: match.unit || '',
+              fullDate: formatLocalYYYYMMDD(w.date),
+              weight: weightMetric,
+              reps: repMetric,
+              sets: totalSets,
+              unit: resolvedUnit,
               workoutType: w.type || 'Strength',
-              totalVolume: (match.sets || 0) * (match.reps || 0) * (match.weight || 0),
+              totalVolume: roundVolume(sessionVolume),
               workoutName: w.name,
             });
           }
@@ -266,7 +305,7 @@ const getAnalytics = async (req, res) => {
         summary: {
           averageDuration,
           favoriteType,
-          totalVolume: Math.round(totalVolumeSum),
+          totalVolume: roundVolume(totalVolumeSum),
           heaviestLift: heaviestLift.weight > 0 ? heaviestLift : null,
           totalWorkouts: totalWorkoutsCount,
         },

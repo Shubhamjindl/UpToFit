@@ -1,5 +1,6 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const { isDemoUser } = require('../utils/demoUser');
 
 const protect = async (req, res, next) => {
   let token;
@@ -43,7 +44,7 @@ const protect = async (req, res, next) => {
 
 // Guard to block mutating actions on the public demo account
 const preventDemoAction = (req, res, next) => {
-  if (req.user && req.user.email && req.user.email.toLowerCase() === 'alex.fit@example.com') {
+  if (isDemoUser(req.user)) {
     return res.status(403).json({
       success: false,
       message: 'Demo account is read-only. Create your own free account to add, edit, or delete workouts!',
