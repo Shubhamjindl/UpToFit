@@ -1724,7 +1724,7 @@ a {
   }
 
   .hero-exercise-photo {
-    margin-right: clamp(-190px, calc(100vw - 565px), -80px);
+    margin-right: clamp(-90px, calc(100vw - 465px), -30px);
     -webkit-mask-image: none;
     mask-image: none;
   }
